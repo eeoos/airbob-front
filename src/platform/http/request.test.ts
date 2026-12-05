@@ -171,6 +171,20 @@ describe("platform API request", () => {
     });
   });
 
+  it("unwraps a result envelope", async () => {
+    vi.spyOn(httpClient, "request").mockResolvedValue(
+      response({
+        result: "SUCCESS",
+        data: { id: 1, name: "Seoul stay" },
+        error: null,
+      }),
+    );
+
+    await expect(
+      requestApiData<ListingWire>({ method: "GET", path: "/listings" }),
+    ).resolves.toEqual({ id: 1, name: "Seoul stay" });
+  });
+
   it("allows an empty successful command only through the nullable helper", async () => {
     vi.spyOn(httpClient, "request").mockResolvedValue(
       response({ success: true, data: null, error: null }),
@@ -313,6 +327,15 @@ describe("platform API request", () => {
         success: false,
         data: null,
         error: { code: "M004", message: "expired" },
+      },
+      "M004",
+    ],
+    [
+      401,
+      {
+        result: "ERROR",
+        data: null,
+        error: { code: "M004", message: "expired", data: null },
       },
       "M004",
     ],

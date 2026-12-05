@@ -14,23 +14,39 @@ describe("parseApiEnvelope", () => {
     expect(parseApiEnvelope<Listing>(response)).toEqual(response.data);
   });
 
-  it("returns null for nullable command responses", () => {
-    expect(
-      parseApiEnvelope<null>({ success: true }, { allowNull: true }),
-    ).toBeNull();
+  it("returns a result envelope payload", () => {
+    const response = {
+      result: "SUCCESS",
+      data: { id: 1, name: "Seoul stay" },
+      error: null,
+    };
+
+    expect(parseApiEnvelope<Listing>(response)).toEqual(response.data);
   });
 
-  it.each([undefined, null, "<html>login</html>", {}, { success: "true" }])(
-    "rejects malformed response %p",
+  it.each([{ success: true }, { result: "SUCCESS", data: null, error: null }])(
+    "returns null for nullable command response %p",
     (response) => {
-      expect(() => parseApiEnvelope(response)).toThrow(
-        expect.objectContaining({
-          kind: "invalid-response",
-          code: "INVALID_API_RESPONSE",
-        }),
-      );
+      expect(parseApiEnvelope<null>(response, { allowNull: true })).toBeNull();
     },
   );
+
+  it.each([
+    undefined,
+    null,
+    "<html>login</html>",
+    {},
+    { success: "true" },
+    { result: "success" },
+    { result: true },
+  ])("rejects malformed response %p", (response) => {
+    expect(() => parseApiEnvelope(response)).toThrow(
+      expect.objectContaining({
+        kind: "invalid-response",
+        code: "INVALID_API_RESPONSE",
+      }),
+    );
+  });
 
   it.each([
     [{ success: true }, "invalid-response", "INVALID_API_RESPONSE"],
@@ -45,6 +61,24 @@ describe("parseApiEnvelope", () => {
         },
       },
       "conflict",
+      "RESERVATION_CONFLICT",
+    ],
+    [
+      { result: "SUCCESS", data: null, error: null },
+      "empty-data",
+      "EMPTY_API_DATA",
+    ],
+    [
+      {
+        result: "ERROR",
+        data: null,
+        error: {
+          code: "RESERVATION_CONFLICT",
+          message: "backend-secret-message-canary",
+          data: null,
+        },
+      },
+      "server",
       "RESERVATION_CONFLICT",
     ],
   ])(

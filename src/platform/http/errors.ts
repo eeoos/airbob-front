@@ -69,10 +69,32 @@ type UnknownRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is UnknownRecord =>
   typeof value === "object" && value !== null;
 
+/**
+ * Accepts both the `success` envelope and the `result` envelope while the
+ * backend moves to `result`. Drop the `success` checks once it has shipped.
+ */
+export const readEnvelopeOutcome = (
+  envelope: UnknownRecord,
+): "success" | "failure" | undefined => {
+  if (envelope.result === "SUCCESS" || envelope.success === true) {
+    return "success";
+  }
+
+  if (envelope.result === "ERROR" || envelope.success === false) {
+    return "failure";
+  }
+
+  return undefined;
+};
+
 const getSafeBackendCodeFromFailureEnvelope = (
   data: unknown,
 ): string | undefined => {
-  if (!isRecord(data) || data.success !== false || !isRecord(data.error)) {
+  if (
+    !isRecord(data) ||
+    readEnvelopeOutcome(data) !== "failure" ||
+    !isRecord(data.error)
+  ) {
     return undefined;
   }
 
