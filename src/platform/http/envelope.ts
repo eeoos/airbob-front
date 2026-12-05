@@ -1,4 +1,4 @@
-import { AppError, createHttpAppError, readEnvelopeOutcome } from "./errors";
+import { AppError, createHttpAppError, readEnvelopeSuccess } from "./errors";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -30,13 +30,13 @@ const inspectApiEnvelope = <T>(
     return { kind: "invalid-response" };
   }
 
-  const outcome = readEnvelopeOutcome(response);
+  const success = readEnvelopeSuccess(response);
 
-  if (outcome === undefined) {
+  if (success === undefined) {
     return { kind: "invalid-response" };
   }
 
-  if (outcome === "failure") {
+  if (!success) {
     return { kind: "backend-error", error: response.error };
   }
 
