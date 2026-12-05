@@ -37,8 +37,8 @@ describe("parseApiEnvelope", () => {
     "<html>login</html>",
     {},
     { success: "true" },
-    { result: "success" },
-    { result: true },
+    { result: "success", data: { id: 1 } },
+    { result: true, data: { id: 1 } },
   ])("rejects malformed response %p", (response) => {
     expect(() => parseApiEnvelope(response)).toThrow(
       expect.objectContaining({

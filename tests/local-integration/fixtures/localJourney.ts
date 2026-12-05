@@ -103,7 +103,9 @@ export const createReservationCheckoutRegistry =
 
         assertInvariant(response.ok(), `${label} request failed.`);
         assertInvariant(
-          isRecord(payload) && payload.success === true && data !== null,
+          isRecord(payload) &&
+            (payload.success === true || payload.result === "SUCCESS") &&
+            data !== null,
           `${label} returned an invalid envelope.`,
         );
         assertInvariant(
@@ -181,7 +183,8 @@ export const releaseReservationHold = async (
   if (result.status === 404) return;
   assertInvariant(result.ok, "Reservation hold cleanup request failed.");
   assertInvariant(
-    isRecord(result.payload) && result.payload.success === true,
+    isRecord(result.payload) &&
+      (result.payload.success === true || result.payload.result === "SUCCESS"),
     "Reservation hold cleanup returned an invalid envelope.",
   );
   const data = result.payload.data;
@@ -238,8 +241,10 @@ export const expectStayAvailability = async (
             if (
               typeof payload !== "object" ||
               payload === null ||
-              !("success" in payload) ||
-              payload.success !== true ||
+              !(
+                ("success" in payload && payload.success === true) ||
+                ("result" in payload && payload.result === "SUCCESS")
+              ) ||
               !("data" in payload) ||
               typeof payload.data !== "object" ||
               payload.data === null ||

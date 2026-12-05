@@ -64,7 +64,8 @@ const apiData = (result: BrowserApiResult, label: string): unknown => {
   assertInvariant(result.ok, `${label} request failed.`);
   assertInvariant(isRecord(result.payload), `${label} returned no envelope.`);
   assertInvariant(
-    result.payload.success === true && "data" in result.payload,
+    (result.payload.success === true || result.payload.result === "SUCCESS") &&
+      "data" in result.payload,
     `${label} returned an invalid envelope.`,
   );
   return result.payload.data;
@@ -72,7 +73,9 @@ const apiData = (result: BrowserApiResult, label: string): unknown => {
 
 const apiErrorCode = (payload: unknown, label: string): string => {
   assertInvariant(
-    isRecord(payload) && payload.success === false && isRecord(payload.error),
+    isRecord(payload) &&
+      (payload.success === false || payload.result === "ERROR") &&
+      isRecord(payload.error),
     `${label} returned no canonical failure envelope.`,
   );
   assertInvariant(
@@ -117,7 +120,9 @@ const cleanupDelete = async (page: Page, path: string): Promise<void> => {
   const result = await browserApiRequest(page, { method: "DELETE", path });
   if (result.status === 404) return;
   assertInvariant(
-    result.ok && isRecord(result.payload) && result.payload.success === true,
+    result.ok &&
+      isRecord(result.payload) &&
+      (result.payload.success === true || result.payload.result === "SUCCESS"),
     "Disposable resource cleanup failed.",
   );
 };
