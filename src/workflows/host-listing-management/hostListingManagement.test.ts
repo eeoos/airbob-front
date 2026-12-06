@@ -252,9 +252,9 @@ describe("host listing management workflow", () => {
     definitiveHarness.api.publish.mockRejectedValueOnce(
       new AppError({
         kind: "validation",
-        code: "A003",
+        code: "A009",
         message: "Missing required listing fields.",
-        status: 422,
+        status: 400,
       }),
     );
     await expect(
@@ -264,7 +264,7 @@ describe("host listing management workflow", () => {
       }),
     ).resolves.toMatchObject({
       status: "definitive-failure",
-      error: { code: "A003", kind: "validation", status: 422 },
+      error: { code: "A009", kind: "validation", status: 400 },
     });
 
     const ambiguousHarness = createHarness();
