@@ -4,16 +4,6 @@ import { parseApiEnvelope } from "./envelope";
 type Listing = { id: number; name: string };
 
 describe("parseApiEnvelope", () => {
-  it("returns a migrated boundary payload", () => {
-    const response = {
-      success: true,
-      data: { id: 1, name: "Seoul stay" },
-      error: null,
-    };
-
-    expect(parseApiEnvelope<Listing>(response)).toEqual(response.data);
-  });
-
   it("returns a result envelope payload", () => {
     const response = {
       result: "SUCCESS",
@@ -24,19 +14,21 @@ describe("parseApiEnvelope", () => {
     expect(parseApiEnvelope<Listing>(response)).toEqual(response.data);
   });
 
-  it.each([{ success: true }, { result: "SUCCESS", data: null, error: null }])(
-    "returns null for nullable command response %p",
-    (response) => {
-      expect(parseApiEnvelope<null>(response, { allowNull: true })).toBeNull();
-    },
-  );
+  it("returns null for nullable command responses", () => {
+    expect(
+      parseApiEnvelope<null>(
+        { result: "SUCCESS", data: null, error: null },
+        { allowNull: true },
+      ),
+    ).toBeNull();
+  });
 
   it.each([
     undefined,
     null,
     "<html>login</html>",
     {},
-    { success: "true" },
+    { success: true, data: { id: 1 }, error: null },
     { result: "success", data: { id: 1 } },
     { result: true, data: { id: 1 } },
   ])("rejects malformed response %p", (response) => {
@@ -49,20 +41,7 @@ describe("parseApiEnvelope", () => {
   });
 
   it.each([
-    [{ success: true }, "invalid-response", "INVALID_API_RESPONSE"],
-    [{ success: true, data: null }, "empty-data", "EMPTY_API_DATA"],
-    [
-      {
-        success: false,
-        error: {
-          status: 409,
-          code: "RESERVATION_CONFLICT",
-          message: "backend-secret-message-canary",
-        },
-      },
-      "conflict",
-      "RESERVATION_CONFLICT",
-    ],
+    [{ result: "SUCCESS" }, "invalid-response", "INVALID_API_RESPONSE"],
     [
       { result: "SUCCESS", data: null, error: null },
       "empty-data",
@@ -73,6 +52,7 @@ describe("parseApiEnvelope", () => {
         result: "ERROR",
         data: null,
         error: {
+          status: 409,
           code: "RESERVATION_CONFLICT",
           message: "backend-secret-message-canary",
           data: null,

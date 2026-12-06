@@ -3,7 +3,7 @@ import { createBrowserHttpClient } from "./clientCore";
 import { HttpTransportFailure } from "./transportFailure";
 
 const successfulEnvelope = {
-  success: true,
+  result: "SUCCESS",
   data: { id: 1 },
   error: null,
 };
@@ -267,7 +267,7 @@ describe("platform HTTP client", () => {
 
   it("keeps non-success response data out of serialization while retaining safe classification input", async () => {
     const responseData = {
-      success: false,
+      result: "ERROR",
       error: { code: "M004", token: "private-response-token" },
     };
     const client = createClient(
@@ -451,7 +451,7 @@ describe("platform HTTP client", () => {
     const fakeRequest = createFakeRequest();
     fakeRequest.status = 403;
     fakeRequest.responseText = JSON.stringify({
-      success: false,
+      result: "ERROR",
       error: { code: "M004", token: "private-response-token" },
     });
     fakeRequest.send.mockImplementation(() => fakeRequest.onload?.());

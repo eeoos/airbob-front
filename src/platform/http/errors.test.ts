@@ -61,10 +61,12 @@ describe("normalizeHttpError", () => {
         kind: "http",
         status: 403,
         data: {
-          success: false,
+          result: "ERROR",
+          data: null,
           error: {
             code: "M004",
             message: "backend-secret-message-canary",
+            data: null,
             token: "response-token-canary",
           },
         },
@@ -82,10 +84,7 @@ describe("normalizeHttpError", () => {
     );
   });
 
-  it.each([
-    [403, "M004", "authentication"],
-    [409, "R002", "conflict"],
-  ] as const)(
+  it.each([[409, "R002", "conflict"]] as const)(
     "reads the backend code from a %s result failure envelope",
     (status, backendCode, kind) => {
       const error = normalizeHttpError(
@@ -113,7 +112,7 @@ describe("normalizeHttpError", () => {
 
   it.each([
     { error: { code: "M004" } },
-    { success: true, data: null, error: { code: "M004" } },
+    { success: false, data: null, error: { code: "M004" } },
     { result: "SUCCESS", data: null, error: { code: "M004" } },
     { result: "error", error: { code: "M004" } },
   ])("does not trust M004 outside a failure envelope (%p)", (data) => {
