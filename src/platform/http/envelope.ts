@@ -1,4 +1,4 @@
-import { AppError, createHttpAppError, readEnvelopeSuccess } from "./errors";
+import { AppError, createHttpAppError } from "./errors";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -26,17 +26,14 @@ const inspectApiEnvelope = <T>(
   response: unknown,
   options: InspectEnvelopeOptions = {},
 ): EnvelopeInspection<T> => {
-  if (!isObjectEnvelope(response)) {
+  if (
+    !isObjectEnvelope(response) ||
+    (response.result !== "SUCCESS" && response.result !== "ERROR")
+  ) {
     return { kind: "invalid-response" };
   }
 
-  const success = readEnvelopeSuccess(response);
-
-  if (success === undefined) {
-    return { kind: "invalid-response" };
-  }
-
-  if (!success) {
+  if (response.result === "ERROR") {
     return { kind: "backend-error", error: response.error };
   }
 
@@ -53,16 +50,6 @@ const inspectApiEnvelope = <T>(
   }
 
   return { kind: "data", data: response.data as T };
-};
-
-const getBackendErrorStatus = (error: unknown): number | undefined => {
-  if (!isObjectEnvelope(error)) {
-    return undefined;
-  }
-
-  return typeof error.status === "number" && Number.isFinite(error.status)
-    ? error.status
-    : undefined;
 };
 
 const getSafeBackendErrorCode = (error: unknown): string | undefined => {
@@ -82,7 +69,7 @@ const toEnvelopeAppError = (
   switch (inspection.kind) {
     case "backend-error":
       return createHttpAppError({
-        status: getBackendErrorStatus(inspection.error) ?? 500,
+        status: 500,
         backendCode:
           getSafeBackendErrorCode(inspection.error) ?? "UNKNOWN_API_ERROR",
       });

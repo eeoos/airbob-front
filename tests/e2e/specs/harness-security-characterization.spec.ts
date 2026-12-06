@@ -83,7 +83,7 @@ test("the exact synthetic API origin handles CORS without journaling its preflig
 
     expect(outcome).toEqual({
       body: {
-        success: true,
+        result: "SUCCESS",
         data: { probe: "synthetic" },
         error: null,
       },
@@ -162,7 +162,7 @@ test("the idempotency capability is limited to the exact reservation checkout", 
 
     expect(outcomes.exact).toEqual({
       body: {
-        success: true,
+        result: "SUCCESS",
         data: {
           body: {
             quote_uid: "20000000-0000-4000-8000-000000000001",

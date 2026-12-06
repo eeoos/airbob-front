@@ -29,14 +29,12 @@ export const requireApiRequest = (
 };
 
 export interface ApiErrorBody {
-  message: string;
-  status: number;
   code: string;
-  errors?: Array<{
+  message: string;
+  data: Array<{
     field: string;
-    value: string;
     reason: string;
-  }>;
+  }> | null;
 }
 
 export interface ApiHttpResponseSpec {
@@ -141,7 +139,7 @@ export const isExactE2eApiUrl = (url: URL): boolean =>
 export const apiSuccess = <T>(data: T, status = 200): ApiHttpResponseSpec => ({
   status,
   body: {
-    success: true,
+    result: "SUCCESS",
     data,
     error: null,
   },
@@ -154,12 +152,12 @@ export const apiFailure = (
 ): ApiHttpResponseSpec => ({
   status,
   body: {
-    success: false,
+    result: "ERROR",
     data: null,
     error: {
-      message,
-      status,
       code,
+      message,
+      data: null,
     } satisfies ApiErrorBody,
   },
 });

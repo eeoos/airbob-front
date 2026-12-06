@@ -581,7 +581,7 @@ describe("frontend verification gate", () => {
     const verifier = fs.readFileSync(publicConfigBuildVerifierPath, "utf8");
 
     expect(budgets).toEqual({
-      initialJavaScriptGzipBytes: 131_500,
+      initialJavaScriptGzipBytes: 131_400,
       lazyRouteIncrementalJavaScriptGzipBytes: 80_000,
     });
     [

@@ -20,7 +20,7 @@ const response = (
 
 const successfulListingResponse = () =>
   response({
-    success: true,
+    result: "SUCCESS",
     data: { id: 1, name: "Seoul stay" },
     error: null,
   });
@@ -147,7 +147,7 @@ describe("platform API request", () => {
     const onUploadProgress = vi.fn();
     const requestSpy = vi.spyOn(httpClient, "request").mockResolvedValue(
       response({
-        success: true,
+        result: "SUCCESS",
         data: { uploaded_images: [] },
         error: null,
       }),
@@ -171,23 +171,9 @@ describe("platform API request", () => {
     });
   });
 
-  it("unwraps a result envelope", async () => {
-    vi.spyOn(httpClient, "request").mockResolvedValue(
-      response({
-        result: "SUCCESS",
-        data: { id: 1, name: "Seoul stay" },
-        error: null,
-      }),
-    );
-
-    await expect(
-      requestApiData<ListingWire>({ method: "GET", path: "/listings" }),
-    ).resolves.toEqual({ id: 1, name: "Seoul stay" });
-  });
-
   it("allows an empty successful command only through the nullable helper", async () => {
     vi.spyOn(httpClient, "request").mockResolvedValue(
-      response({ success: true, data: null, error: null }),
+      response({ result: "SUCCESS", data: null, error: null }),
     );
 
     await expect(
@@ -241,9 +227,9 @@ describe("platform API request", () => {
     const unsubscribe = onAuthError(listener);
     vi.spyOn(httpClient, "request").mockResolvedValue(
       response({
-        success: false,
+        result: "ERROR",
         data: null,
-        error: { code: "M004", message: "expired", status: 403 },
+        error: { code: "M004", message: "expired", data: null },
       }),
     );
 
@@ -265,9 +251,9 @@ describe("platform API request", () => {
     const unsubscribe = onAuthError(listener);
     vi.spyOn(httpClient, "request").mockResolvedValue(
       response({
-        success: false,
+        result: "ERROR",
         data: null,
-        error: { code: "M004", message: "expired", status: 403 },
+        error: { code: "M004", message: "expired", data: null },
       }),
     );
 
@@ -298,7 +284,7 @@ describe("platform API request", () => {
         new HttpTransportFailure("http", {
           status: 403,
           responseData: {
-            success: false,
+            result: "ERROR",
             error: { code: "M004", message: "expired" },
           },
         }),
@@ -322,20 +308,20 @@ describe("platform API request", () => {
   it.each([
     [401, null, "AUTHENTICATION_REQUIRED"],
     [
-      403,
-      {
-        success: false,
-        data: null,
-        error: { code: "M004", message: "expired" },
-      },
-      "M004",
-    ],
-    [
       401,
       {
         result: "ERROR",
         data: null,
         error: { code: "M004", message: "expired", data: null },
+      },
+      "M004",
+    ],
+    [
+      403,
+      {
+        result: "ERROR",
+        data: null,
+        error: { code: "M004", message: "expired" },
       },
       "M004",
     ],
