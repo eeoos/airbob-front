@@ -8,7 +8,7 @@ import {
 
 const budgets = await readFrontendBundleBudgets();
 assert.deepEqual(budgets, {
-  initialJavaScriptGzipBytes: 131_500,
+  initialJavaScriptGzipBytes: 131_400,
   lazyRouteIncrementalJavaScriptGzipBytes: 80_000,
 });
 
@@ -76,14 +76,14 @@ assert.throws(
 assert.deepEqual(
   enforceFrontendBundleBudgets({
     budgets,
-    initialJavaScriptGzipBytes: 131_500,
+    initialJavaScriptGzipBytes: 131_400,
     lazyRouteIncrementalJavaScriptGzipMeasurements: [
       { routeName: "SearchRoute", gzipBytes: 80_000 },
       { routeName: "HomeRoute", gzipBytes: 1 },
     ],
   }),
   {
-    initialJavaScriptGzipBytes: 131_500,
+    initialJavaScriptGzipBytes: 131_400,
     maximumLazyRouteIncrementalJavaScriptGraph: {
       routeName: "SearchRoute",
       gzipBytes: 80_000,
@@ -95,18 +95,18 @@ assert.throws(
   () =>
     enforceFrontendBundleBudgets({
       budgets,
-      initialJavaScriptGzipBytes: 131_501,
+      initialJavaScriptGzipBytes: 131_401,
       lazyRouteIncrementalJavaScriptGzipMeasurements: [
         { routeName: "SearchRoute", gzipBytes: 80_000 },
       ],
     }),
-  /initial JavaScript graph exceeded its 131500-byte gzip budget: 131501 bytes/,
+  /initial JavaScript graph exceeded its 131400-byte gzip budget: 131401 bytes/,
 );
 assert.throws(
   () =>
     enforceFrontendBundleBudgets({
       budgets,
-      initialJavaScriptGzipBytes: 131_500,
+      initialJavaScriptGzipBytes: 131_400,
       lazyRouteIncrementalJavaScriptGzipMeasurements: [
         { routeName: "SearchRoute", gzipBytes: 80_001 },
       ],
@@ -117,7 +117,7 @@ assert.throws(
   () =>
     enforceFrontendBundleBudgets({
       budgets,
-      initialJavaScriptGzipBytes: 131_500,
+      initialJavaScriptGzipBytes: 131_400,
       lazyRouteIncrementalJavaScriptGzipMeasurements: [
         { routeName: "SearchRoute", gzipBytes: 1 },
         { routeName: "SearchRoute", gzipBytes: 1 },
@@ -128,7 +128,7 @@ assert.throws(
 assert.throws(
   () =>
     validateFrontendBundleBudgets({
-      initialJavaScriptGzipBytes: 131_500,
+      initialJavaScriptGzipBytes: 131_400,
       lazyRouteIncrementalJavaScriptGzipBytes: 80_000,
       undocumentedEscapeHatch: 999_999,
     }),
