@@ -325,7 +325,7 @@ const observeExpectedFailureCode = (
           if (
             response.ok() &&
             isRecord(payload) &&
-            (payload.success === true || payload.result === "SUCCESS") &&
+            payload.result === "SUCCESS" &&
             data?.failure_code === expectedFailureCode
           ) {
             sawExpectedFailure = true;
