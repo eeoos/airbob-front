@@ -308,6 +308,15 @@ describe("platform API request", () => {
   it.each([
     [401, null, "AUTHENTICATION_REQUIRED"],
     [
+      401,
+      {
+        result: "ERROR",
+        data: null,
+        error: { code: "M004", message: "expired", data: null },
+      },
+      "M004",
+    ],
+    [
       403,
       {
         result: "ERROR",

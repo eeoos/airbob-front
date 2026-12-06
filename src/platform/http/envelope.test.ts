@@ -14,13 +14,11 @@ describe("parseApiEnvelope", () => {
     expect(parseApiEnvelope<Listing>(response)).toEqual(response.data);
   });
 
-  it("returns null for nullable command responses", () => {
-    expect(
-      parseApiEnvelope<null>(
-        { result: "SUCCESS", data: null, error: null },
-        { allowNull: true },
-      ),
-    ).toBeNull();
+  it.each([
+    { result: "SUCCESS" },
+    { result: "SUCCESS", data: null, error: null },
+  ])("returns null for nullable command response %p", (response) => {
+    expect(parseApiEnvelope<null>(response, { allowNull: true })).toBeNull();
   });
 
   it.each([
