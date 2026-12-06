@@ -83,8 +83,39 @@ describe("normalizeHttpError", () => {
   });
 
   it.each([
+    [403, "M004", "authentication"],
+    [409, "R002", "conflict"],
+  ] as const)(
+    "reads the backend code from a %s result failure envelope",
+    (status, backendCode, kind) => {
+      const error = normalizeHttpError(
+        transportFailure({
+          kind: "http",
+          status,
+          data: {
+            result: "ERROR",
+            data: null,
+            error: {
+              code: backendCode,
+              message: "backend-secret-message-canary",
+              data: null,
+            },
+          },
+        }),
+      );
+
+      expect(error).toMatchObject({ kind, code: backendCode, status });
+      expect(JSON.stringify(error)).not.toContain(
+        "backend-secret-message-canary",
+      );
+    },
+  );
+
+  it.each([
     { error: { code: "M004" } },
     { success: true, data: null, error: { code: "M004" } },
+    { result: "SUCCESS", data: null, error: { code: "M004" } },
+    { result: "error", error: { code: "M004" } },
   ])("does not trust M004 outside a failure envelope (%p)", (data) => {
     expect(
       normalizeHttpError(transportFailure({ kind: "http", status: 403, data })),
