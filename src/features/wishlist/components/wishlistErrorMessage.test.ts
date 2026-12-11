@@ -7,7 +7,7 @@ describe("toWishlistErrorMessage", () => {
       toWishlistErrorMessage(
         new AppError({ kind: "http", code: "W003", message: "hidden" }),
       ),
-    ).toBe("존재하지 않는 위시리스트 항목입니다.");
+    ).toBe("저장한 숙소를 찾을 수 없습니다.");
   });
 
   it("does not expose arbitrary thrown messages", () => {

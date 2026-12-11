@@ -245,7 +245,7 @@ describe("WishlistModal", () => {
     await userEvent.click(screen.getByRole("button", { name: /서울 여행/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "존재하지 않는 위시리스트 항목입니다.",
+      "저장한 숙소를 찾을 수 없습니다.",
     );
     await userEvent.click(screen.getByRole("button", { name: "오류 닫기" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
