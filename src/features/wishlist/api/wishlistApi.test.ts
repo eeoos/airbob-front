@@ -223,7 +223,7 @@ describe("wishlist API adapter", () => {
 
     expect(mockRequestApiData).toHaveBeenNthCalledWith(1, {
       method: "POST",
-      path: "/members/wishlists/accommodations/7",
+      path: "/members/wishlists/7/accommodations",
       body: { accommodation_id: 31 },
       signal,
     });
@@ -265,7 +265,7 @@ describe("wishlist API adapter", () => {
 
     expect(mockRequestApiData).toHaveBeenCalledWith({
       method: "GET",
-      path: "/members/wishlists/accommodations/7",
+      path: "/members/wishlists/7/accommodations",
       params: { cursor: "cursor-1", size: 20 },
       signal: undefined,
     });
@@ -302,7 +302,7 @@ describe("wishlist API adapter", () => {
     });
     expect(mockRequestApiData).toHaveBeenCalledWith({
       method: "GET",
-      path: "/members/wishlists/accommodations/42",
+      path: "/members/wishlists/42/accommodations",
       params: { cursor: undefined, size: 20 },
       signal: undefined,
     });

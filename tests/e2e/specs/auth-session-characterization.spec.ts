@@ -301,7 +301,7 @@ test("returns an anonymous user to the complete protected URL after login", asyn
   );
   api.register(
     "GET",
-    "/api/v1/members/wishlists/accommodations/7",
+    "/api/v1/members/wishlists/7/accommodations",
     apiSuccess({
       wishlist_name: "여름 여행",
       wishlist_accommodations: [],
@@ -335,7 +335,7 @@ test("returns an anonymous user to the complete protected URL after login", asyn
 
   const detailRequests = api.matching(
     "GET",
-    "/api/v1/members/wishlists/accommodations/7",
+    "/api/v1/members/wishlists/7/accommodations",
   );
   expect(detailRequests.length).toBeGreaterThanOrEqual(1);
   expect(
@@ -408,9 +408,7 @@ test("cancels a pending anonymous wishlist save when the auth modal closes", asy
     api.requests.filter(
       (request) =>
         request.method !== "GET" &&
-        request.pathname.startsWith(
-          "/api/v1/members/wishlists/accommodations/",
-        ),
+        request.pathname.startsWith("/api/v1/members/wishlists/"),
     ),
   ).toHaveLength(0);
 

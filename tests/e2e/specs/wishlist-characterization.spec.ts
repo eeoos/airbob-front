@@ -35,7 +35,7 @@ for (const { label, accommodations, cardCount, emptyCount } of [
     );
     api.register(
       "GET",
-      "/api/v1/members/wishlists/accommodations/42",
+      "/api/v1/members/wishlists/42/accommodations",
       apiSuccess({
         ...wishlistDetailContract,
         wishlist_accommodations: accommodations,
@@ -57,7 +57,7 @@ for (const { label, accommodations, cardCount, emptyCount } of [
       }),
     ).toHaveCount(cardCount);
     expect(
-      api.matching("GET", "/api/v1/members/wishlists/accommodations/42"),
+      api.matching("GET", "/api/v1/members/wishlists/42/accommodations"),
     ).toHaveLength(1);
     expect(api.matching("GET", "/api/v1/members/wishlists")).toHaveLength(0);
   });
@@ -184,7 +184,7 @@ test("restores wishlist index, recent, and detail views through browser history"
   );
   api.register(
     "GET",
-    "/api/v1/members/wishlists/accommodations/7",
+    "/api/v1/members/wishlists/7/accommodations",
     apiSuccess({
       wishlist_name: "브라우저 테스트 여행",
       wishlist_accommodations: [

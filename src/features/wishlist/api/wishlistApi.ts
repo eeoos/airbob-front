@@ -69,7 +69,7 @@ const createWishlistApi = (transport: ApiTransport): WishlistApiPort => ({
     };
     return transport.request<IdentifierWire>({
       method: "POST",
-      path: `/members/wishlists/accommodations/${wishlistId}`,
+      path: `/members/wishlists/${wishlistId}/accommodations`,
       body,
       signal: options?.signal,
     });
@@ -98,7 +98,7 @@ const createWishlistApi = (transport: ApiTransport): WishlistApiPort => ({
   async getWishlistAccommodations(wishlistId, params, options) {
     const wire = await transport.request<WishlistDetailWire>({
       method: "GET",
-      path: `/members/wishlists/accommodations/${wishlistId}`,
+      path: `/members/wishlists/${wishlistId}/accommodations`,
       ...(params ? { params } : {}),
       signal: options?.signal,
     });

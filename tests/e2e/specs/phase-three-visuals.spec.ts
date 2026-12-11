@@ -495,7 +495,7 @@ test("keeps the wishlist library and saved stay detail stable through 320px", as
   );
   api.register(
     "GET",
-    `/api/v1/members/wishlists/accommodations/${WISHLIST_ID}`,
+    `/api/v1/members/wishlists/${WISHLIST_ID}/accommodations`,
     apiSuccess(wishlistDetail),
   );
 
