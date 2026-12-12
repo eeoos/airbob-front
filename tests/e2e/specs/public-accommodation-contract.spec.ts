@@ -42,7 +42,6 @@ test("uses the public backend contract for photos, amenities, reviews and bookin
         reviewed_at: "2026-06-28T01:00:00Z",
         images: [],
         reviewer: {
-          id: index + 200,
           nickname: `테스트 회원 ${index + 1}`,
           thumbnail_image_url: null,
         },

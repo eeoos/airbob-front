@@ -60,7 +60,6 @@ test("explains loaded-only sorting and reorders newly loaded reservations withou
     status: "CONFIRMED",
     created_at: `2026-09-${String(20 - index).padStart(2, "0")}T00:00:00Z`,
     guest: {
-      id: index + 1,
       nickname: `게스트 ${index}`,
       thumbnail_image_url: null,
     },
@@ -80,7 +79,6 @@ test("explains loaded-only sorting and reorders newly loaded reservations withou
             check_in_date: "2026-11-05",
             check_out_date: "2026-11-06",
             guest: {
-              id: 21,
               nickname: "다음 페이지 게스트",
               thumbnail_image_url: null,
             },

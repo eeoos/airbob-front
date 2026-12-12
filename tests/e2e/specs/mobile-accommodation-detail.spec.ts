@@ -71,7 +71,7 @@ test.beforeEach(async ({ api, session, context }) => {
       is_in_wishlist: false,
       address_summary: address,
       coordinate,
-      host: { id: 282, nickname: "호스트", thumbnail_image_url: null },
+      host: { nickname: "호스트", thumbnail_image_url: null },
       policy: { max_occupancy: 4, infant_occupancy: 1, pet_occupancy: 1 },
       amenities: [
         { type: "WIFI", count: 1 },
@@ -103,7 +103,6 @@ test.beforeEach(async ({ api, session, context }) => {
         images: [],
         reviewed_at: "2026-06-28T01:00:00Z",
         reviewer: {
-          id: id + 300,
           nickname: `게스트 ${id}`,
           thumbnail_image_url: null,
         },

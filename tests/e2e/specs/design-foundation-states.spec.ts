@@ -108,7 +108,6 @@ const detailAccommodation = {
     longitude: 126.969,
   },
   host: {
-    id: 382,
     nickname: "상태 호스트",
     thumbnail_image_url: null,
   },

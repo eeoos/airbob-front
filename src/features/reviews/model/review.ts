@@ -10,7 +10,6 @@ export interface ReviewImage {
 }
 
 interface ReviewAuthor {
-  readonly id: number;
   readonly nickname: string;
   readonly thumbnailImageUrl: string | null;
 }

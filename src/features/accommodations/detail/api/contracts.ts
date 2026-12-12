@@ -11,7 +11,6 @@ interface AccommodationDetailCoordinateWire {
 }
 
 interface AccommodationDetailHostWire {
-  readonly id: number;
   readonly nickname: string;
   readonly thumbnail_image_url: string | null;
 }

@@ -167,7 +167,6 @@ const detailAccommodation = {
     longitude: 126.914,
   },
   host: {
-    id: 202,
     nickname: "합성 호스트",
     thumbnail_image_url: null,
   },
@@ -216,7 +215,6 @@ const editableAccommodation = {
     longitude: 126.923,
   },
   host: {
-    id: 202,
     nickname: "합성 호스트",
     thumbnail_image_url: null,
   },

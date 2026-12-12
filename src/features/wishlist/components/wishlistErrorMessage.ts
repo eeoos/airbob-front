@@ -2,10 +2,8 @@ import { isAppError } from "../../../platform/http/errors";
 
 const WISHLIST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   W001: "위시리스트를 찾을 수 없습니다.",
-  W002: "위시리스트에 대한 접근 권한이 없습니다.",
   W003: "저장한 숙소를 찾을 수 없습니다.",
   W004: "이미 이 위시리스트에 저장한 숙소입니다.",
-  W005: "위시리스트 항목에 대한 접근 권한이 없습니다.",
   M004: "로그인이 필요합니다.",
 };
 

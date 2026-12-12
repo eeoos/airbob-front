@@ -1787,7 +1787,7 @@ describe("booking-payment journal repository", () => {
     }
   });
 
-  it.each(["R017", "R018", "R019"] as const)(
+  it.each(["R017", "R018", "R019", "R027"] as const)(
     "closes checkout-submitting after definitive backend rejection %s",
     (code) => {
       const harness = createStorageHarness();

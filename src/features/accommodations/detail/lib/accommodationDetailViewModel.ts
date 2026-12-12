@@ -24,7 +24,6 @@ export interface AccommodationDetailViewModel {
   heroImageUrls: string[];
   heroImages: AccommodationDetailImageViewModel[];
   hostSummary: {
-    id: number;
     name: string;
     displayName: string;
     avatarUrl: string;
@@ -98,7 +97,6 @@ export const toAccommodationDetailViewModel = (
     heroImageUrls: heroImages.map((image) => image.url),
     heroImages,
     hostSummary: {
-      id: accommodation.host.id,
       name: accommodation.host.nickname,
       displayName: `${accommodation.host.nickname} 님`,
       avatarUrl: imageResolver(accommodation.host.thumbnailImageUrl),

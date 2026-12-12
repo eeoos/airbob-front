@@ -63,7 +63,6 @@ const accommodation = {
   },
   coordinate: { latitude: 37.549, longitude: 126.914 },
   host: {
-    id: 202,
     nickname: "테스트 호스트",
     thumbnail_image_url: null,
   },

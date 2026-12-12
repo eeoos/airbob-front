@@ -47,7 +47,6 @@ const reviewableReservation = {
     longitude: null,
   },
   host: {
-    id: 202,
     nickname: "합정 호스트",
     thumbnail_image_url: null,
   },

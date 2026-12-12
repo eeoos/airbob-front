@@ -27,9 +27,15 @@ Local 범위는 다음뿐이다.
 Deployment live 범위는 다음뿐이다.
 
 - commit-specific Vercel deployment의 SPA deep link와 lazy asset
-- Vercel origin에서 OCI `/api/v1`로 가는 cookie session, CORS, API envelope와 upload
+- 운영 Vercel origin(`https://www.airbob.cloud`)에서 OCI `/api/v1`로 가는 cookie session,
+  CORS, API envelope와 upload
 - 실제 Google Maps/Places SDK의 key/referrer/quota와 browser interaction
-- Toss sandbox redirect, callback scrub, confirm/status reconciliation
+- 운영 origin에서 Toss sandbox redirect, callback scrub, confirm/status reconciliation
+
+OCI API는 자격 증명을 포함한 CORS를 운영 frontend origin과 local 개발 origin에만 허용한다.
+commit-specific Preview origin(`*.vercel.app`)의 API 요청은 CORS에서 거절된다. 그래서
+Preview에서는 화면과 정적 asset만 확인하고, 로그인·API·결제는 merge 전에는 U12 local
+profile에서, 배포 뒤에는 운영 origin에서 확인한다.
 
 AWS 성능 환경은 이 runbook과 디자인 진입 gate 밖의 별도 성능 작업이다.
 
@@ -148,10 +154,12 @@ AWS 성능을 증명하지 않는다.
 
 ## Deployment live 실행 전 조건
 
-- 검증할 Git commit과 그 commit-specific Vercel deployment를 고정한다.
+- 검증할 Git commit을 고정하고, 그 commit이 운영 Vercel deployment
+  (`https://www.airbob.cloud`)에 반영된 뒤 실행한다. commit-specific Preview는 OCI API를
+  부를 수 없으므로 live 대상이 아니다.
 - 해당 frontend contract와 호환되는 OCI backend가 reachable 상태여야 한다.
-- Vercel에는 OCI API origin, Google Maps browser key, Toss sandbox client key가 올바른
-  deployment environment로 설정돼 있어야 한다. 값은 문서·명령 출력·report에 기록하지
+- Vercel Production environment에는 OCI API origin, Google Maps browser key, Toss sandbox
+  client key가 올바르게 설정돼 있어야 한다. 값은 문서·명령 출력·report에 기록하지
   않는다.
 - QA 계정과 disposable test data를 out-of-band로 준비한다. 실제 사용자 데이터와 실제
   결제 수단을 사용하지 않는다.
@@ -162,18 +170,18 @@ AWS 성능을 증명하지 않는다.
 
 ## Deployment live 환경 변수
 
-| 이름                                    | 용도                                 | 규칙                                                            |
-| --------------------------------------- | ------------------------------------ | --------------------------------------------------------------- |
-| `AIRBOB_FRONTEND_URL`                   | 검증할 commit-specific Vercel origin | live 실행에서는 반드시 명시하고 query/credential을 넣지 않는다. |
-| `AIRBOB_API_BASE_URL`                   | OCI API base                         | `/api/v1` contract를 가리키며 credential을 URL에 넣지 않는다.   |
-| `AIRBOB_QA_EMAIL`, `AIRBOB_QA_PASSWORD` | 전용 QA 로그인                       | out-of-band로 주입하고 저장·출력하지 않는다.                    |
-| `GSTACK_BROWSE_BIN`                     | browser smoke executable             | absolute executable path                                        |
-| `AIRBOB_SMOKE_ACCOMMODATION_ID`         | accommodation detail fixture         | 전용 fixture만 사용                                             |
-| `AIRBOB_SMOKE_EDIT_ACCOMMODATION_ID`    | accommodation edit fixture           | 변경·삭제 가능한 전용 fixture만 사용                            |
-| `AIRBOB_SMOKE_RESERVATION_UID`          | guest reservation detail fixture     | strict smoke 필수; 기록 금지                                    |
-| `AIRBOB_SMOKE_HOST_RESERVATION_UID`     | host reservation detail fixture      | strict smoke 필수; 기록 금지                                    |
-| `AIRBOB_SMOKE_EXPECT_SEARCH_RESULTS`    | visible result card 강제             | search fixture가 준비된 실행에서만 `true`                       |
-| `AIRBOB_SMOKE_REPORT_ROOT`              | local redacted report 위치 변경      | 필요할 때만 사용                                                |
+| 이름                                    | 용도                             | 규칙                                                            |
+| --------------------------------------- | -------------------------------- | --------------------------------------------------------------- |
+| `AIRBOB_FRONTEND_URL`                   | 검증할 운영 Vercel origin        | live 실행에서는 반드시 명시하고 query/credential을 넣지 않는다. |
+| `AIRBOB_API_BASE_URL`                   | OCI API base                     | `/api/v1` contract를 가리키며 credential을 URL에 넣지 않는다.   |
+| `AIRBOB_QA_EMAIL`, `AIRBOB_QA_PASSWORD` | 전용 QA 로그인                   | out-of-band로 주입하고 저장·출력하지 않는다.                    |
+| `GSTACK_BROWSE_BIN`                     | browser smoke executable         | absolute executable path                                        |
+| `AIRBOB_SMOKE_ACCOMMODATION_ID`         | accommodation detail fixture     | 전용 fixture만 사용                                             |
+| `AIRBOB_SMOKE_EDIT_ACCOMMODATION_ID`    | accommodation edit fixture       | 변경·삭제 가능한 전용 fixture만 사용                            |
+| `AIRBOB_SMOKE_RESERVATION_UID`          | guest reservation detail fixture | strict smoke 필수; 기록 금지                                    |
+| `AIRBOB_SMOKE_HOST_RESERVATION_UID`     | host reservation detail fixture  | strict smoke 필수; 기록 금지                                    |
+| `AIRBOB_SMOKE_EXPECT_SEARCH_RESULTS`    | visible result card 강제         | search fixture가 준비된 실행에서만 `true`                       |
+| `AIRBOB_SMOKE_REPORT_ROOT`              | local redacted report 위치 변경  | 필요할 때만 사용                                                |
 
 ## Deployment live 실행
 
@@ -218,15 +226,18 @@ present` 표시는 key 값이나 실제 SDK 동작 증거가 아니므로 아래
 
 ### Vercel과 OCI
 
-- [ ] commit-specific Preview URL의 `/`, Search, Wishlist, Profile, detail route를 직접
-      refresh해 HTML과 lazy chunk가 정상 load된다.
-- [ ] QA login 뒤 refresh와 protected route 이동에서도 cookie session이 유지된다.
-- [ ] logout, expired/rejected session, 401 뒤 Header·modal·protected navigation이 같은
-      anonymous state로 수렴한다.
-- [ ] Search/detail/profile/reservation API가 기존 envelope로 동작하고 CORS 또는 cookie
-      warning이 없다.
-- [ ] 전용 editor fixture에서 image upload, save, publish ordering을 확인하고 테스트
-      변경을 정리한다.
+- [ ] commit-specific Preview URL의 `/`, Search, detail 같은 공개 route를 직접 refresh해
+      HTML과 그 route의 lazy chunk가 정상 load된다. Preview의 API 요청은 CORS로 거절되므로
+      화면 골격과 asset만 본다. Wishlist·Profile 같은 protected route는 Preview에서 세션을
+      확인하지 못해 실제 화면 chunk가 불리지 않으므로 아래 운영 origin 항목에서 본다.
+- [ ] 운영 origin에서 QA login 뒤 Wishlist·Profile 등 protected route를 직접 refresh하고
+      이동해도 cookie session이 유지되고 lazy chunk가 정상 load된다.
+- [ ] 운영 origin에서 logout, expired/rejected session, 401 뒤 Header·modal·protected
+      navigation이 같은 anonymous state로 수렴한다.
+- [ ] 운영 origin에서 Search/detail/profile/reservation API가 기존 envelope로 동작하고
+      CORS 또는 cookie warning이 없다.
+- [ ] 운영 origin의 전용 editor fixture에서 image upload, save, publish ordering을 확인하고
+      테스트 변경을 정리한다.
 - [ ] 이전 immutable Vercel deployment도 자기 HTML과 hashed chunk를 제공해 rollback
       대상으로 사용할 수 있다.
 
@@ -239,6 +250,8 @@ present` 표시는 key 값이나 실제 SDK 동작 증거가 아니므로 아래
 - [ ] desktop과 mobile fallback/error terminal이 빈 화면이나 무한 loading으로 남지 않는다.
 
 ### Toss sandbox
+
+운영 origin에서 확인한다. Preview에서는 checkout API가 CORS로 거절된다.
 
 - [ ] 전용 reservation으로 sandbox 결제 요청이 한 번만 시작된다.
 - [ ] 사용자 cancel과 provider failure가 checkout을 보존하고 안전한 retry를 제공한다.
@@ -275,6 +288,7 @@ present` 표시는 key 값이나 실제 SDK 동작 증거가 아니므로 아래
 - payment callback, credential-bearing URL 또는 provider 화면 screenshot
 
 Console error, API failure, skipped dynamic route, credential redaction 실패가 하나라도 있으면
-해당 gate는 실패다. Local 전제조건이 없으면 `BLOCKED / UNVERIFIED`, deployment 외부
+해당 gate는 실패다. 단 Preview 확인에서 API 요청이 CORS로 거절되어 생기는 console error와
+network failed request는 예상된 결과라 Preview 확인의 실패로 세지 않는다. Local 전제조건이 없으면 `BLOCKED / UNVERIFIED`, deployment 외부
 환경이 준비되지 않았으면 `DEFERRED / UNVERIFIED`를 유지한다. 둘 다 skip이나 pass로
 기록하지 않는다.

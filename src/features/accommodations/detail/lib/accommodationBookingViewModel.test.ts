@@ -25,7 +25,6 @@ const accommodationDetailFixture = (
     longitude: 127,
   },
   host: {
-    id: 1,
     nickname: "호스트",
     thumbnailImageUrl: null,
   },

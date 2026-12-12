@@ -22,7 +22,6 @@ describe("review API adapter", () => {
           content: "quiet stay",
           reviewed_at: "2026-08-30T00:00:00Z",
           reviewer: {
-            id: 7,
             nickname: "guest",
             thumbnail_image_url: null,
           },
@@ -42,7 +41,7 @@ describe("review API adapter", () => {
         { cursor: "cursor-1", size: 6, sortType: "LATEST" },
         { signal },
       ),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       reviews: [
         {
           id: 91,
@@ -50,7 +49,6 @@ describe("review API adapter", () => {
           content: "quiet stay",
           reviewedAt: "2026-08-30T00:00:00Z",
           reviewer: {
-            id: 7,
             nickname: "guest",
             thumbnailImageUrl: null,
           },

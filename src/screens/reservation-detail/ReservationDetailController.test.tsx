@@ -57,7 +57,7 @@ const guestReservation = (
   coordinate: { latitude: 37.5, longitude: 127 },
   createdAt: "2026-07-01T00:00:00",
   guestCount: 2,
-  host: { id: 2, nickname: "호스트", thumbnailImageUrl: null },
+  host: { nickname: "호스트", thumbnailImageUrl: null },
   payment,
   reservationCode: "CODE-1",
   reservationUid,
@@ -86,7 +86,7 @@ const hostReservation = (
   timeZoneId: "Asia/Seoul",
   checkOutDateTime: "2026-07-12T11:00:00",
   createdAt: "2026-07-01T00:00:00",
-  guest: { id: 3, nickname: "게스트", thumbnailImageUrl: null },
+  guest: { nickname: "게스트", thumbnailImageUrl: null },
   guestCount: 2,
   payment: { totalAmount: payment.totalAmount },
   reservationCode: "HOST-CODE-1",
@@ -169,9 +169,9 @@ describe("ReservationDetailController", () => {
       .mockRejectedValueOnce(
         new AppError({
           kind: "http",
-          code: "R008",
-          message: "denied",
-          status: 403,
+          code: "R001",
+          message: "not found",
+          status: 404,
         }),
       )
       .mockResolvedValueOnce(guestReservation("reservation-2"));
@@ -198,7 +198,7 @@ describe("ReservationDetailController", () => {
       await screen.findByText("예약 정보를 불러오지 못했습니다."),
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "해당 예약에 대한 접근 권한이 없습니다.",
+      "존재하지 않는 예약입니다.",
     );
     fireEvent.click(screen.getByRole("button", { name: "오류 닫기" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

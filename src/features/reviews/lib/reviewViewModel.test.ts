@@ -13,7 +13,6 @@ describe("review view-model ownership", () => {
       content: "좋은 후기",
       reviewedAt: "2026-07-03T10:00:00Z",
       reviewer: {
-        id: 10,
         nickname: "민수",
         thumbnailImageUrl: "/minsu.jpg",
       },
@@ -25,7 +24,6 @@ describe("review view-model ownership", () => {
         id: 1,
         rating: 5,
         author: {
-          id: 10,
           name: "민수",
           avatarUrl: "/minsu.jpg",
           avatarInitial: "민",

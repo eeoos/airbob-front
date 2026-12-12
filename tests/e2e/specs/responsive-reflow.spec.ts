@@ -67,7 +67,6 @@ const responsiveDetailAccommodation = {
     longitude: 126.923,
   },
   host: {
-    id: 282,
     nickname: "반응형 호스트",
     thumbnail_image_url: null,
   },

@@ -136,7 +136,7 @@ const guestDetail = (reservationUid: string): GuestReservationDetail => ({
     postalCode: "04000",
   },
   coordinate: { latitude: 37.5, longitude: 127 },
-  host: { id: 9, nickname: "호스트", thumbnailImageUrl: null },
+  host: { nickname: "호스트", thumbnailImageUrl: null },
   payment: null,
 });
 

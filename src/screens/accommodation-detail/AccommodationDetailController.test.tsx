@@ -67,7 +67,7 @@ const accommodation = {
     district: "마포구",
   },
   coordinate: { latitude: 37.5, longitude: 127 },
-  host: { id: 1, nickname: "호스트", thumbnailImageUrl: null },
+  host: { nickname: "호스트", thumbnailImageUrl: null },
   policy: { maxOccupancy: 4, infantOccupancy: 1, petOccupancy: 1 },
   amenities: [],
   images: [],

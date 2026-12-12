@@ -280,7 +280,7 @@ export type BookingPaymentUnheldFlowCloseReason =
   | { readonly type: "quote-abandoned" }
   | {
       readonly type: "checkout-definitively-rejected";
-      readonly code: "R017" | "R018" | "R019";
+      readonly code: "R017" | "R018" | "R019" | "R027";
     };
 
 export type BookingPaymentUnheldFlowCloseResult =

@@ -16,7 +16,6 @@ describe("public accommodation backend contract", () => {
       typeLabel: "아파트",
       locationLabel: "서울, 대한민국",
       hostSummary: {
-        id: 20,
         name: "공개 상세 호스트",
         avatarUrl: "/contract/public-host.jpg",
       },

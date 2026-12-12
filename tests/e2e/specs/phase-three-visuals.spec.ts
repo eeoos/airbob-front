@@ -258,7 +258,6 @@ const hostReservations = {
       created_at: "2026-06-22T00:00:00Z",
       currency: "KRW",
       guest: {
-        id: 303,
         nickname: "합성 게스트",
         thumbnail_image_url: null,
       },
@@ -311,7 +310,6 @@ const hostReservationDetail = {
   check_out_date_time: "2026-09-23T11:00:00+09:00",
   created_at: "2026-06-22T00:00:00Z",
   guest: {
-    id: 303,
     nickname: "합성 게스트",
     thumbnail_image_url: null,
   },
@@ -345,7 +343,6 @@ const detailAccommodation = {
   currency: "KRW",
   description: "천천히 머물며 동네의 결을 느낄 수 있는 합성 숙소입니다.",
   host: {
-    id: 202,
     nickname: "합성 호스트",
     thumbnail_image_url: null,
   },
@@ -378,7 +375,6 @@ const reviews = {
       rating: 5,
       reviewed_at: "2026-06-28T01:00:00Z",
       reviewer: {
-        id: 401,
         nickname: "합성 여행자 하나",
         thumbnail_image_url: null,
       },
@@ -390,7 +386,6 @@ const reviews = {
       rating: 5,
       reviewed_at: "2026-06-18T01:00:00Z",
       reviewer: {
-        id: 402,
         nickname: "합성 여행자 둘",
         thumbnail_image_url: null,
       },
@@ -402,7 +397,6 @@ const reviews = {
       rating: 4,
       reviewed_at: "2026-05-30T01:00:00Z",
       reviewer: {
-        id: 403,
         nickname: "합성 여행자 셋",
         thumbnail_image_url: null,
       },
@@ -451,7 +445,6 @@ const editableAccommodation = {
   currency: "KRW",
   description: "호스트 스튜디오의 시각 기준을 고정하는 합성 설명입니다.",
   host: {
-    id: 202,
     nickname: "합성 호스트",
     thumbnail_image_url: null,
   },

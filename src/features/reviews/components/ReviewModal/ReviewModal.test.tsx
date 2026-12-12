@@ -17,7 +17,6 @@ const reviews: Review[] = [
     content: "가장 좋은 후기",
     reviewedAt: "2026-07-03T10:00:00Z",
     reviewer: {
-      id: 10,
       nickname: "민수",
       thumbnailImageUrl: "/minsu.jpg",
     },
@@ -29,7 +28,6 @@ const reviews: Review[] = [
     content: "낮은 평점 후기",
     reviewedAt: "2026-07-01T10:00:00Z",
     reviewer: {
-      id: 11,
       nickname: "지영",
       thumbnailImageUrl: null,
     },

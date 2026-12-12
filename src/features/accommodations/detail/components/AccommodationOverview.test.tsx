@@ -28,7 +28,6 @@ const accommodation: AccommodationDetail = {
     longitude: 126.9882,
   },
   host: {
-    id: 10,
     nickname: "호스트",
     thumbnailImageUrl: "/host.jpg",
   },

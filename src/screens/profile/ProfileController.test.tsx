@@ -91,7 +91,6 @@ const hostReservation = ({
   createdAt: "2027-07-01T00:00:00Z",
   currency: "KRW",
   guest: {
-    id: 31,
     nickname: "게스트",
     thumbnailImageUrl: null,
   },
@@ -621,10 +620,10 @@ describe("ProfileController", () => {
     await act(async () => {
       pending.resolve({
         error: new AppError({
-          code: "A002",
+          code: "A001",
           kind: "http",
-          message: "forbidden",
-          status: 403,
+          message: "not found",
+          status: 404,
         }),
         status: "definitive-failure",
       });
@@ -675,10 +674,10 @@ describe("ProfileController", () => {
     workflow.execute
       .mockResolvedValueOnce({
         error: new AppError({
-          code: "A002",
+          code: "A001",
           kind: "http",
-          message: "forbidden",
-          status: 403,
+          message: "not found",
+          status: 404,
         }),
         status: "definitive-failure",
       })
@@ -695,7 +694,7 @@ describe("ProfileController", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "숙소에 대한 접근 권한이 없습니다.",
+      "존재하지 않거나 삭제된 숙소입니다.",
     );
     expect(
       screen.getByRole("dialog", { name: "숙소 관리" }),

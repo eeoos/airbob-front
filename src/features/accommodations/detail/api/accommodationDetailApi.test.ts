@@ -22,7 +22,7 @@ const detailWire: AccommodationDetailWire = {
     district: null,
   },
   coordinate: { latitude: null, longitude: null },
-  host: { id: 1, nickname: "host", thumbnail_image_url: null },
+  host: { nickname: "host", thumbnail_image_url: null },
   policy: { max_occupancy: 4, infant_occupancy: 1, pet_occupancy: 0 },
   amenities: [],
   images: [],

@@ -11,7 +11,6 @@ interface AccommodationDetailCoordinate {
 }
 
 interface AccommodationDetailHost {
-  readonly id: number;
   readonly nickname: string;
   readonly thumbnailImageUrl: string | null;
 }

@@ -9,7 +9,7 @@ interface ReviewableReservationAddressWire {
   readonly state: string | null;
   readonly city: string;
   readonly district: string | null;
-  readonly street: string;
+  readonly street: string | null;
   readonly detail: string | null;
 }
 
