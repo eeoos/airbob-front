@@ -1,11 +1,10 @@
 import { isAppError } from "../../../platform/http/errors";
 
 const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
-  M001: "존재하지 않거나 활성 상태가 아닌 사용자입니다.",
+  M001: "이메일 또는 비밀번호가 일치하지 않습니다.",
   M002: "이미 존재하는 이메일입니다.",
-  M003: "비밀번호가 일치하지 않습니다.",
+  M003: "이메일 또는 비밀번호가 일치하지 않습니다.",
   M004: "로그인이 필요합니다.",
-  M005: "숙소에 대한 수정/삭제 권한이 없습니다.",
 };
 
 const getErrorCode = (error: unknown): string | null => {

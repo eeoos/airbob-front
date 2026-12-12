@@ -719,22 +719,12 @@ describe("booking payment post-callback recovery workflow", () => {
       { status: "terminal-failure", reason: "identity" },
     ],
     [
-      "P004",
+      "R001",
       new AppError({
         kind: "http",
-        code: "P004",
-        message: "payment access denied",
-        status: 403,
-      }),
-      { status: "terminal-failure", reason: "identity" },
-    ],
-    [
-      "R008",
-      new AppError({
-        kind: "http",
-        code: "R008",
-        message: "reservation access denied",
-        status: 403,
+        code: "R001",
+        message: "reservation not found",
+        status: 404,
       }),
       { status: "terminal-failure", reason: "identity" },
     ],

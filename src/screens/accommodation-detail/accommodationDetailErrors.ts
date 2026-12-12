@@ -32,6 +32,7 @@ export const toAccommodationErrorMessage = (error: unknown): string => {
     CP005: "발급할 수 없는 쿠폰입니다.",
     R002: "해당 날짜는 다른 예약과 겹쳐 예약이 불가능합니다.",
     R003: "동시에 많은 예약이 시도되어 처리하지 못했습니다. 잠시 후 다시 시도해주세요.",
+    R027: "본인 숙소는 예약할 수 없습니다.",
   };
   if (code && byCode[code]) return byCode[code];
   if (getAccommodationErrorStatus(error) === 404) {

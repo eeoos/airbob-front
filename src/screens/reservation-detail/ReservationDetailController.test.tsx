@@ -169,9 +169,9 @@ describe("ReservationDetailController", () => {
       .mockRejectedValueOnce(
         new AppError({
           kind: "http",
-          code: "R008",
-          message: "denied",
-          status: 403,
+          code: "R001",
+          message: "not found",
+          status: 404,
         }),
       )
       .mockResolvedValueOnce(guestReservation("reservation-2"));
@@ -198,7 +198,7 @@ describe("ReservationDetailController", () => {
       await screen.findByText("예약 정보를 불러오지 못했습니다."),
     ).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "해당 예약에 대한 접근 권한이 없습니다.",
+      "존재하지 않는 예약입니다.",
     );
     fireEvent.click(screen.getByRole("button", { name: "오류 닫기" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

@@ -133,10 +133,10 @@ const classifyConfirmFailure = (
 ): "retryable" | "conflict" | "identity" | "invariant" => {
   if (!isAppError(error)) return "invariant";
   if (error.code === "P006") return "conflict";
+  // The backend answers another member's reservation with the same 404/R001 as a missing one.
   if (
     error.status === 403 ||
-    error.code === "P004" ||
-    error.code === "R008" ||
+    error.code === "R001" ||
     error.kind === "authentication"
   ) {
     return "identity";

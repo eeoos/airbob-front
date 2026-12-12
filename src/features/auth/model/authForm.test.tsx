@@ -96,22 +96,27 @@ describe("useAuthForm", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
   });
 
-  it("maps backend auth codes without exposing transport details", async () => {
-    const login = vi.fn().mockRejectedValue({
-      code: "M001",
-      message: "raw backend message",
-    });
-    const { result } = renderHook(() => useAuthForm({ mode: "login", login }));
+  it.each(["M001", "M003"])(
+    "maps login failure %s to one message that does not reveal whether the email exists",
+    async (code) => {
+      const login = vi.fn().mockRejectedValue({
+        code,
+        message: "raw backend message",
+      });
+      const { result } = renderHook(() =>
+        useAuthForm({ mode: "login", login }),
+      );
 
-    act(() => fillForm(result.current, validSignup));
-    await act(async () => {
-      await result.current.submit();
-    });
+      act(() => fillForm(result.current, validSignup));
+      await act(async () => {
+        await result.current.submit();
+      });
 
-    expect(result.current.error).toBe(
-      "존재하지 않거나 활성 상태가 아닌 사용자입니다.",
-    );
-  });
+      expect(result.current.error).toBe(
+        "이메일 또는 비밀번호가 일치하지 않습니다.",
+      );
+    },
+  );
 
   it("allows retry when a command adapter throws before returning a promise", async () => {
     const login = vi
