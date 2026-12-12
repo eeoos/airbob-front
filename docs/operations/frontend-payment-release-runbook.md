@@ -87,7 +87,7 @@ Invalid-key, network-failure, timeout, malformed runtime, and duplicate-request 
 
 ## U10 compatibility check
 
-Open U10 and U11 by their commit-specific Vercel URLs rather than mounting both runtimes in one build. Steps 1–3 call the API, which has rejected Preview origins since 2026-12-12, so they can no longer run on the commit URLs; step 4 still can.
+Open U10 and U11 by their commit-specific Vercel URLs rather than mounting both runtimes in one build. Steps 2 and 3 call the API, which has rejected Preview origins since 2026-12-12, so they can no longer run on the commit URLs; steps 1 and 4 still can.
 
 1. Confirm U10 can build against the same OCI API category and sandbox key category.
 2. Confirm U11 still writes the U10 checkout/callback schema.
