@@ -583,7 +583,7 @@ describe("booking transaction workflow", () => {
     },
   );
 
-  it.each(["R017", "R018", "R019", "R027"] as const)(
+  it.each(["R017", "R018", "R019"] as const)(
     "verified-closes an unheld checkout after definitive rejection %s",
     async (code) => {
       const harness = createWorkflowHarness();
@@ -608,6 +608,30 @@ describe("booking transaction workflow", () => {
       expect(harness.storage.values.has(JOURNAL_KEY)).toBe(false);
     },
   );
+
+  it("verified-closes an unheld checkout when the host is rejected from their own accommodation", async () => {
+    const harness = createWorkflowHarness();
+    const handle = await requireQuotedHandle(harness.workflow);
+    harness.checkout.mockRejectedValue(
+      new AppError({
+        kind: "http",
+        code: "R027",
+        message: "own accommodation",
+        status: 403,
+      }),
+    );
+
+    await expect(
+      harness.workflow.checkout({
+        handle,
+        routeLease: { isCurrent: () => true },
+      }),
+    ).resolves.toMatchObject({
+      status: "definitive-failure",
+      failure: { code: "R027", retryable: false },
+    });
+    expect(harness.storage.values.has(JOURNAL_KEY)).toBe(false);
+  });
 
   it("does not publish or persist a quote after the session becomes stale", async () => {
     const pendingQuote = deferred<ReservationQuote>();
