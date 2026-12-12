@@ -103,7 +103,6 @@ test.beforeEach(async ({ api, session, context }) => {
         images: [],
         reviewed_at: "2026-06-28T01:00:00Z",
         reviewer: {
-          id: id + 300,
           nickname: `게스트 ${id}`,
           thumbnail_image_url: null,
         },

@@ -23,7 +23,6 @@ const accommodation = {
 } as const;
 
 const member = {
-  id: 9,
   nickname: "회원",
   thumbnail_image_url: null,
 } as const;

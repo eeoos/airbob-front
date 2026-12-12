@@ -60,7 +60,6 @@ test("explains loaded-only sorting and reorders newly loaded reservations withou
     status: "CONFIRMED",
     created_at: `2026-09-${String(20 - index).padStart(2, "0")}T00:00:00Z`,
     guest: {
-      id: index + 1,
       nickname: `게스트 ${index}`,
       thumbnail_image_url: null,
     },
