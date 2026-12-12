@@ -226,11 +226,12 @@ present` 표시는 key 값이나 실제 SDK 동작 증거가 아니므로 아래
 
 ### Vercel과 OCI
 
-- [ ] commit-specific Preview URL의 `/`, Search, Wishlist, Profile, detail route를 직접
-      refresh해 HTML과 lazy chunk가 정상 load된다. Preview의 API 요청은 CORS로 거절되므로
-      화면 골격과 asset만 본다.
-- [ ] 운영 origin에서 QA login 뒤 refresh와 protected route 이동에서도 cookie session이
-      유지된다.
+- [ ] commit-specific Preview URL의 `/`, Search, detail 같은 공개 route를 직접 refresh해
+      HTML과 그 route의 lazy chunk가 정상 load된다. Preview의 API 요청은 CORS로 거절되므로
+      화면 골격과 asset만 본다. Wishlist·Profile 같은 protected route는 Preview에서 세션을
+      확인하지 못해 실제 화면 chunk가 불리지 않으므로 아래 운영 origin 항목에서 본다.
+- [ ] 운영 origin에서 QA login 뒤 Wishlist·Profile 등 protected route를 직접 refresh하고
+      이동해도 cookie session이 유지되고 lazy chunk가 정상 load된다.
 - [ ] 운영 origin에서 logout, expired/rejected session, 401 뒤 Header·modal·protected
       navigation이 같은 anonymous state로 수렴한다.
 - [ ] 운영 origin에서 Search/detail/profile/reservation API가 기존 envelope로 동작하고
@@ -287,6 +288,7 @@ present` 표시는 key 값이나 실제 SDK 동작 증거가 아니므로 아래
 - payment callback, credential-bearing URL 또는 provider 화면 screenshot
 
 Console error, API failure, skipped dynamic route, credential redaction 실패가 하나라도 있으면
-해당 gate는 실패다. Local 전제조건이 없으면 `BLOCKED / UNVERIFIED`, deployment 외부
+해당 gate는 실패다. 단 Preview 확인에서 API 요청이 CORS로 거절되어 생기는 console error와
+network failed request는 예상된 결과라 Preview 확인의 실패로 세지 않는다. Local 전제조건이 없으면 `BLOCKED / UNVERIFIED`, deployment 외부
 환경이 준비되지 않았으면 `DEFERRED / UNVERIFIED`를 유지한다. 둘 다 skip이나 pass로
 기록하지 않는다.

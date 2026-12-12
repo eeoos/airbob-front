@@ -75,7 +75,7 @@ backend work continues and must not be marked complete from local evidence.
 Run these steps before merge on the U12 local Toss sandbox profile (`npm run test:local:toss`, see [the smoke runbook](../qa/frontend-architecture-smoke.ko.md)), and again on the production origin after deployment. The U11 commit Preview cannot run them because the API rejects its origin. Keep screenshot, trace, video, and HAR disabled by default. Record only safe status codes, counts, durations, and pass/fail results.
 
 1. Load the official `/v2/standard` SDK and observe zero v1 requests.
-2. Create one OCI-backed reservation and open one `CARD`/`KRW` sandbox payment request.
+2. Create one reservation (on the local backend for the local profile, on OCI for the production origin) and open one `CARD`/`KRW` sandbox payment request.
 3. Verify a double click still produces one request.
 4. Cancel the payment and retry from the preserved checkout.
 5. Complete one sandbox success redirect and verify callback credentials are scrubbed before authenticated rendering.
@@ -87,7 +87,7 @@ Invalid-key, network-failure, timeout, malformed runtime, and duplicate-request 
 
 ## U10 compatibility check
 
-Open U10 and U11 by their commit-specific Vercel URLs rather than mounting both runtimes in one build. Steps 1–3 call the API, so run them on the local profile with each commit checked out; the Preview URLs serve only step 4.
+Open U10 and U11 by their commit-specific Vercel URLs rather than mounting both runtimes in one build. Steps 1–3 call the API, which has rejected Preview origins since 2026-12-12, so they can no longer run on the commit URLs; step 4 still can.
 
 1. Confirm U10 can build against the same OCI API category and sandbox key category.
 2. Confirm U11 still writes the U10 checkout/callback schema.
