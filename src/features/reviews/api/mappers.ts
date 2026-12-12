@@ -26,7 +26,6 @@ const toReview = (wire: ReviewWire): Review => ({
   content: wire.content,
   reviewedAt: wire.reviewed_at,
   reviewer: {
-    id: wire.reviewer.id,
     nickname: wire.reviewer.nickname,
     thumbnailImageUrl: wire.reviewer.thumbnail_image_url,
   },

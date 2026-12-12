@@ -27,7 +27,6 @@ export interface ReservationAccommodation {
 }
 
 export interface ReservationMember {
-  readonly id: number;
   readonly nickname: string;
   readonly thumbnailImageUrl: string | null;
 }
@@ -37,9 +36,9 @@ export interface ReservationAddress {
   readonly state: string | null;
   readonly city: string;
   readonly district: string | null;
-  readonly street: string;
+  readonly street: string | null;
   readonly detail: string | null;
-  readonly postalCode: string;
+  readonly postalCode: string | null;
 }
 
 interface ReservationCoordinate {

@@ -25,7 +25,6 @@ const accommodation = {
 } as const;
 
 const member = {
-  id: 9,
   nickname: "테스트 회원",
   thumbnail_image_url: "/member.jpg",
 } as const;
@@ -207,7 +206,6 @@ describe("reservation read wire mappers", () => {
           status: "CONFIRMED",
           createdAt: "2026-07-01T00:00:00Z",
           guest: {
-            id: 9,
             nickname: "테스트 회원",
             thumbnailImageUrl: "/member.jpg",
           },
@@ -226,7 +224,7 @@ describe("reservation read wire mappers", () => {
 
     const detail = toGuestReservationDetail(wire);
 
-    expect(detail).toEqual({
+    expect(detail).toStrictEqual({
       audience: "guest",
       reservationUid: "guest-reservation-11",
       reservationCode: "G-11",
@@ -258,7 +256,6 @@ describe("reservation read wire mappers", () => {
       },
       coordinate: { latitude: 37.55, longitude: 126.92 },
       host: {
-        id: 9,
         nickname: "테스트 회원",
         thumbnailImageUrl: "/member.jpg",
       },
@@ -305,7 +302,6 @@ describe("reservation read wire mappers", () => {
       audience: "host",
       reservationUid: "host-reservation-21",
       guest: {
-        id: 9,
         nickname: "테스트 회원",
         thumbnailImageUrl: "/member.jpg",
       },

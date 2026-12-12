@@ -91,7 +91,6 @@ const hostReservation = ({
   createdAt: "2027-07-01T00:00:00Z",
   currency: "KRW",
   guest: {
-    id: 31,
     nickname: "게스트",
     thumbnailImageUrl: null,
   },

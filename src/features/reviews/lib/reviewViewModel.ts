@@ -5,7 +5,6 @@ export interface ReviewViewModel {
   id: number;
   rating: number;
   author: {
-    id: number;
     name: string;
     avatarUrl: string;
     avatarInitial: string;
@@ -35,7 +34,6 @@ const toReviewViewModel = (review: Review): ReviewViewModel => {
     id: review.id,
     rating: review.rating,
     author: {
-      id: review.reviewer.id,
       name: review.reviewer.nickname,
       avatarUrl: resolveImageUrl(review.reviewer.thumbnailImageUrl),
       avatarInitial: getAvatarInitial(review.reviewer.nickname),

@@ -54,7 +54,7 @@ const createProps = (): Props => ({
       district: null,
     },
     coordinate: { latitude: null, longitude: null },
-    host: { id: 1, nickname: "합성 호스트", thumbnailImageUrl: null },
+    host: { nickname: "합성 호스트", thumbnailImageUrl: null },
     policy: { maxOccupancy: 3, infantOccupancy: 1, petOccupancy: 0 },
     amenities: [],
     images: [],

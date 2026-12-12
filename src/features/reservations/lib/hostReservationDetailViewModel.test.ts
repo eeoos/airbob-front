@@ -30,7 +30,6 @@ const hostReservationDetailFixture = (
     postalCode: "04000",
   },
   guest: {
-    id: 2,
     nickname: "게스트",
     thumbnailImageUrl: "/guests/2.jpg",
   },
@@ -139,7 +138,6 @@ describe("host reservation detail view model", () => {
           thumbnailUrl: null,
         },
         guest: {
-          id: 2,
           nickname: "Guest",
           thumbnailImageUrl: null,
         },

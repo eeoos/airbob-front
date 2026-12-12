@@ -40,7 +40,6 @@ const reservationFixture = (
     longitude: 127,
   },
   host: {
-    id: 1,
     nickname: "호스트",
     thumbnailImageUrl: "/hosts/1.jpg",
   },
@@ -66,6 +65,28 @@ describe("reservation detail view model", () => {
     expect(view.canReview).toBe(false);
     expect(view.checkIn.dateLabel).toContain("11월 1일");
     expect(view.checkOut.dateLabel).toContain("11월 3일");
+  });
+
+  it("shows only the summary address and no map before payment", () => {
+    const detail = toGuestReservationDetail({
+      ...guestDetailContract,
+      status: "PAYMENT_PENDING",
+      payment_allowed: true,
+      hold_expires_at: "2026-09-01T10:12:01Z",
+      payment: null,
+      address: {
+        ...guestDetailContract.address,
+        street: null,
+        detail: null,
+        postal_code: null,
+      },
+      coordinate: { latitude: null, longitude: null },
+    });
+
+    const view = toReservationDetailViewModel(detail);
+
+    expect(view.addressLabel).toBe("미국 New York New York Manhattan");
+    expect(view.mapCoordinate).toBeNull();
   });
 
   it.each(["CONFIRMED", "CANCELLATION_FAILED"] as const)(

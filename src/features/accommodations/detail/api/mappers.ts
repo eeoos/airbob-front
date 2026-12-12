@@ -48,7 +48,6 @@ export const toAccommodationDetail = (
       longitude: wire.coordinate.longitude,
     },
     host: {
-      id: wire.host.id,
       nickname: wire.host.nickname,
       thumbnailImageUrl: wire.host.thumbnail_image_url,
     },

@@ -4,7 +4,6 @@ export interface ReviewImageWire {
 }
 
 interface ReviewAuthorWire {
-  readonly id: number;
   readonly nickname: string;
   readonly thumbnail_image_url: string | null;
 }

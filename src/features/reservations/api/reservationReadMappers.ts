@@ -121,7 +121,6 @@ const toAccommodation = (
 });
 
 const toMember = (wire: ReservationMemberWire): ReservationMember => ({
-  id: wire.id,
   nickname: wire.nickname,
   thumbnailImageUrl: wire.thumbnail_image_url,
 });

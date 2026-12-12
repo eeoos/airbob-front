@@ -47,7 +47,6 @@ const hostReservationFixture = (
   timeZoneId: "Asia/Seoul",
   createdAt: "2026-07-01",
   guest: {
-    id: 2,
     nickname: "예약 게스트",
     thumbnailImageUrl: null,
   },

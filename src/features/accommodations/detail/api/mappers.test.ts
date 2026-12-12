@@ -29,7 +29,6 @@ describe("accommodation API mappers", () => {
       },
       coordinate: { latitude: 37.55, longitude: 126.91 },
       host: {
-        id: 7,
         nickname: "호스트",
         thumbnail_image_url: "/host.png",
       },
@@ -46,7 +45,7 @@ describe("accommodation API mappers", () => {
       review_summary: { total_count: 12, average_rating: 4.75 },
     };
 
-    expect(toAccommodationDetail(wire)).toEqual({
+    expect(toAccommodationDetail(wire)).toStrictEqual({
       id: 31,
       name: "한강 전망 숙소",
       description: "조용한 숙소",
@@ -65,7 +64,6 @@ describe("accommodation API mappers", () => {
       },
       coordinate: { latitude: 37.55, longitude: 126.91 },
       host: {
-        id: 7,
         nickname: "호스트",
         thumbnailImageUrl: "/host.png",
       },
@@ -102,7 +100,7 @@ describe("accommodation API mappers", () => {
         district: null,
       },
       coordinate: { latitude: null, longitude: null },
-      host: { id: 7, nickname: "호스트", thumbnail_image_url: null },
+      host: { nickname: "호스트", thumbnail_image_url: null },
       policy: { max_occupancy: 4, infant_occupancy: 1, pet_occupancy: 0 },
       amenities: [],
       images: [],

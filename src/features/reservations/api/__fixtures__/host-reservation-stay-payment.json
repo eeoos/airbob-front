@@ -23,7 +23,6 @@
     "postal_code": "10001"
   },
   "guest": {
-    "id": 2,
     "nickname": "테스트 게스트",
     "thumbnail_image_url": null
   },

@@ -40,7 +40,7 @@ const detail = (id: number): AccommodationDetail => ({
     district: null,
   },
   coordinate: { latitude: 37.5, longitude: 127.0 },
-  host: { id: 9, nickname: "host", thumbnailImageUrl: null },
+  host: { nickname: "host", thumbnailImageUrl: null },
   policy: { maxOccupancy: 4, infantOccupancy: 1, petOccupancy: 0 },
   amenities: [],
   images: [],
