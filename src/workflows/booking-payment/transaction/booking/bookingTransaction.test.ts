@@ -583,7 +583,7 @@ describe("booking transaction workflow", () => {
     },
   );
 
-  it.each(["R017", "R018", "R019"] as const)(
+  it.each(["R017", "R018", "R019", "R027"] as const)(
     "verified-closes an unheld checkout after definitive rejection %s",
     async (code) => {
       const harness = createWorkflowHarness();

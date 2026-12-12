@@ -435,7 +435,10 @@ const isBookingPaymentUnheldFlowCloseReason = (
     keys.length === 2 &&
     keys[0] === "code" &&
     keys[1] === "type" &&
-    (record.code === "R017" || record.code === "R018" || record.code === "R019")
+    (record.code === "R017" ||
+      record.code === "R018" ||
+      record.code === "R019" ||
+      record.code === "R027")
   );
 };
 

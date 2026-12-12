@@ -54,6 +54,8 @@ export const reviewFailureMessage = (code: string): string => {
       return "숙박 요금이나 쿠폰 조건이 변경되었습니다. 최신 요금을 확인한 뒤 결제해주세요.";
     case "R025":
       return "다른 예약을 확인하고 있습니다. 잠시 후 다시 시도해주세요.";
+    case "R027":
+      return "본인 숙소는 예약할 수 없습니다.";
     default:
       return "예약 조건을 확인하지 못했습니다. 잠시 후 다시 시도해주세요.";
   }

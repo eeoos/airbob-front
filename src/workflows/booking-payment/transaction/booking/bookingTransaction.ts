@@ -64,7 +64,8 @@ const EXACT_CHECKOUT_RESOURCE = "/api/v1/reservations" as const;
 const GENERIC_APPLIED_COUPON_LABEL = "적용된 쿠폰";
 const CHECKOUT_CONFLICT_CODES = new Set(["R016", "R020"]);
 // R018 remains an unheld failure only for responses from older backend builds.
-const DEFINITIVE_UNHELD_CODES = new Set(["R017", "R018", "R019"]);
+// R027 rejects a host's checkout of their own accommodation before any hold.
+const DEFINITIVE_UNHELD_CODES = new Set(["R017", "R018", "R019", "R027"]);
 const ATTEMPT_UNAVAILABLE_CODES = new Set(["R022", "R023"]);
 
 const safeCheck = (check: () => boolean): boolean => {
@@ -923,7 +924,7 @@ export const createBookingTransactionWorkflow = (
             locator: input.handle.locator,
             closeReason: {
               type: "checkout-definitively-rejected",
-              code: failure.code as "R017" | "R018" | "R019",
+              code: failure.code as "R017" | "R018" | "R019" | "R027",
             },
             isCurrent: authority.isCurrent,
           });
