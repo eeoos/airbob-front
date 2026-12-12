@@ -744,7 +744,7 @@ describe("WishlistController", () => {
     renderController({ navigation: navigation(), view: { kind: "index" } });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "존재하지 않는 위시리스트입니다.",
+      "위시리스트를 찾을 수 없습니다.",
     );
   });
 

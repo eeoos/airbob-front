@@ -390,7 +390,7 @@ test("uses the Vite proxy for cookie session, search, wishlist, detail, and owne
     const addedAccommodation = apiData(
       await browserApiRequest(page, {
         method: "POST",
-        path: `${API_PREFIX}/members/wishlists/accommodations/${wishlistId}`,
+        path: `${API_PREFIX}/members/wishlists/${wishlistId}/accommodations`,
         body: {
           accommodation_id: configuration.fixtures.wishlistAccommodationId,
         },

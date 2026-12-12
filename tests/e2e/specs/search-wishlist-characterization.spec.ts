@@ -529,7 +529,7 @@ test("toggles only the chosen wishlist and keeps the heart saved until all membe
   );
   api.register(
     "POST",
-    `/api/v1/members/wishlists/accommodations/${wishlistId}`,
+    `/api/v1/members/wishlists/${wishlistId}/accommodations`,
     () => {
       isContained = true;
       return apiSuccess({ id: wishlistAccommodationId }, 201);
@@ -545,7 +545,7 @@ test("toggles only the chosen wishlist and keeps the heart saved until all membe
   );
   api.register(
     "POST",
-    `/api/v1/members/wishlists/accommodations/${wishlistId + 1}`,
+    `/api/v1/members/wishlists/${wishlistId + 1}/accommodations`,
     () => {
       isSecondContained = true;
       return apiSuccess({ id: wishlistAccommodationId + 1 }, 201);
@@ -584,7 +584,7 @@ test("toggles only the chosen wishlist and keeps the heart saved until all membe
   await expect(wishlistButton).toHaveAttribute("aria-pressed", "true");
   const addRequests = api.matching(
     "POST",
-    `/api/v1/members/wishlists/accommodations/${wishlistId}`,
+    `/api/v1/members/wishlists/${wishlistId}/accommodations`,
   );
   expect(addRequests).toHaveLength(1);
   expect(requireApiRequest(addRequests, 0, "wishlist add").body).toEqual({
@@ -734,7 +734,7 @@ test("fences an in-flight A membership result before B runs the same command", a
   );
   api.register(
     "POST",
-    `/api/v1/members/wishlists/accommodations/${wishlistId}`,
+    `/api/v1/members/wishlists/${wishlistId}/accommodations`,
     () => {
       addAttempt += 1;
       if (addAttempt === 1) return oldAddResponse;
@@ -758,7 +758,7 @@ test("fences an in-flight A membership result before B runs the same command", a
       () =>
         api.matching(
           "POST",
-          `/api/v1/members/wishlists/accommodations/${wishlistId}`,
+          `/api/v1/members/wishlists/${wishlistId}/accommodations`,
         ).length,
     )
     .toBe(1);
@@ -803,7 +803,7 @@ test("fences an in-flight A membership result before B runs the same command", a
   expect(
     api.matching(
       "POST",
-      `/api/v1/members/wishlists/accommodations/${wishlistId}`,
+      `/api/v1/members/wishlists/${wishlistId}/accommodations`,
     ),
   ).toHaveLength(2);
   expect(
