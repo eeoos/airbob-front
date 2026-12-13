@@ -175,7 +175,10 @@ const toCompleteAddress = (
 
 const MINIMUM_BASE_PRICE = 5000;
 
-/** The nightly price as the whole number the API accepts, or null when the entry cannot be saved. */
+/**
+ * The nightly price to save, or null when the entry cannot be saved. The API takes a whole number;
+ * the 5,000 won floor is this editor's own rule and is stricter than the backend's.
+ */
 export const toListingEditorBasePrice = (value: string): number | null => {
   const price = Number(value);
   return Number.isSafeInteger(price) && price >= MINIMUM_BASE_PRICE
