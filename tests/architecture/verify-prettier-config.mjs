@@ -84,6 +84,7 @@ for (const ignoredPath of [
   "docs/architecture/current-frontend-architecture.md",
   "docs/architecture/frontend-browser-data-inventory.md",
   "docs/architecture/frontend-ownership-matrix.md",
+  "docs/development/ai-review-log.md",
   "package-lock.json",
 ]) {
   const fileInfo = await getFileInfo(path.join(projectRoot, ignoredPath), {

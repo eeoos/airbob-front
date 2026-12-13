@@ -51,6 +51,14 @@ Browser config is injected through exact `process.env.REACT_APP_*` defines in `v
 - When the production import graph or an owner changes, update `docs/architecture/current-frontend-architecture.md` and `docs/architecture/frontend-ownership-matrix.md` in the same change.
 - Never write QA credentials, fixture identifiers, payment keys, or transaction values into files, docs, or commits.
 
+## Pull requests
+
+Write PR titles and bodies with the `pr-description` skill; the format is `.github/pull_request_template.md`. Commit subjects follow the title rule in the same skill.
+
+## AI code review
+
+Before pushing a branch whose PR changes code (not only `docs/` or `*.md`; agent policy in `CLAUDE.md` and `.claude/`, and the review criteria `docs/development/code-review.md` count as code), follow the `pr-ai-review` skill: a Codex review of the branch diff, then verify each finding, show the verdicts to the user and wait for their confirmation before fixing, then fix and record.
+
 ## Behavioral guidelines
 
 Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-specific instructions as needed.
