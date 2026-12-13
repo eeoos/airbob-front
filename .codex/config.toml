@@ -1,0 +1,56 @@
+# Codex CLI settings for this repository. Mirrors .claude/settings.json.
+# Loaded only because the project is trusted in ~/.codex/config.toml.
+
+# Overrides the user-level sandbox_mode. A CLI `-s/--sandbox` flag overrides this
+# again and drops every rule below, so select a profile with
+# `-c default_permissions="<name>"` instead of `-s`.
+default_permissions = "airbob-front"
+
+[features]
+# Required for the domain allowlist: without it `network.enabled = true` means
+# unrestricted network and the `domains` table is ignored.
+network_proxy = true
+
+# Read-only base: everything is readable except secrets. Nothing is writable, no network.
+[permissions.airbob-front-readonly]
+description = "Read-only; .env files, secrets/, ~/.ssh and ~/.aws are unreadable."
+extends = ":read-only"
+
+[permissions.airbob-front-readonly.filesystem]
+"~/.ssh" = "deny"
+"~/.aws" = "deny"
+
+# A denied glob cannot be re-allowed by a more specific entry, so `.env.*` is
+# written as two globs that leave names starting with `.env.ex` readable.
+# `.env.example` must stay readable: src/verification-gate.test.ts reads it.
+[permissions.airbob-front-readonly.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.[!e]*" = "deny"
+"**/.env.e[!x]*" = "deny"
+"**/secrets/**" = "deny"
+
+# Default for this repository: the base plus writes in the project and temp
+# directories, and network limited to GitHub and the npm registry.
+[permissions.airbob-front]
+description = "Writes: project, /tmp, $TMPDIR. Network: GitHub and npm registry only."
+extends = "airbob-front-readonly"
+
+[permissions.airbob-front.filesystem]
+":slash_tmp" = "write"
+":tmpdir" = "write"
+
+# `.git` is read-only by default under a writable root; open it so commits
+# work, but keep hooks and config read-only (they run code outside the sandbox).
+[permissions.airbob-front.filesystem.":workspace_roots"]
+"." = "write"
+".git" = "write"
+".git/hooks" = "read"
+".git/config" = "read"
+
+[permissions.airbob-front.network]
+enabled = true
+
+[permissions.airbob-front.network.domains]
+"github.com" = "allow"
+"api.github.com" = "allow"
+"registry.npmjs.org" = "allow"
