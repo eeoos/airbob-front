@@ -34,5 +34,5 @@ fi
 # With an empty stdout, Claude Code takes exit 2 for a missing hook script when
 # stderr contains "No such file" or "can't open", and does not block. Test output
 # can contain those words, so keep stdout non-empty.
-echo "npm test failed"
+echo "pre-stop hook: the test command failed; the tests have not passed"
 exit 2

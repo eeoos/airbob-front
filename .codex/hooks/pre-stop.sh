@@ -35,7 +35,7 @@ tries=$(cat "$marker")
 tries=$((${tries:-0} + 1))
 if [ "$tries" -ge 3 ]; then
   : >"$marker"
-  echo '{"systemMessage":"pre-stop hook: npm test failed three times in a row, so the hook stopped blocking. The tests still fail."}'
+  echo '{"systemMessage":"pre-stop hook: the test command failed three times in a row, so the hook stopped blocking. The tests have not passed."}'
   exit 0
 fi
 echo "$tries" >"$marker"
