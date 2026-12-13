@@ -97,7 +97,7 @@ export const useAuthForm = (options: AuthFormOptions): AuthFormController => {
       () => true,
       (submissionError) => {
         if (mountedRef.current) {
-          setError(toAuthErrorMessage(submissionError));
+          setError(toAuthErrorMessage(submissionError, options.mode));
         }
         return false;
       },

@@ -8,6 +8,7 @@ describe("toReviewCreateErrorMessage", () => {
     ["V003", "리뷰를 작성할 권한이 없습니다."],
     ["V004", "이미 리뷰를 작성했습니다."],
     ["R001", "존재하지 않는 예약입니다."],
+    ["INVALID_RESERVATION_UID", "존재하지 않는 예약입니다."],
     ["M004", "로그인이 필요합니다."],
   ])("maps backend code %s to owned copy", (code, message) => {
     expect(toReviewCreateErrorMessage({ code })).toBe(message);

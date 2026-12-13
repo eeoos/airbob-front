@@ -60,7 +60,12 @@ describe("host listing query boundary", () => {
     );
     const signal = new AbortController().signal;
 
-    await options.queryFn({ pageParam: "cursor-1", signal });
+    await options.queryFn({
+      client: new QueryClient(),
+      pageParam: "cursor-1",
+      queryKey: options.queryKey,
+      signal,
+    });
 
     expect(options.queryKey).toEqual([
       "profile",

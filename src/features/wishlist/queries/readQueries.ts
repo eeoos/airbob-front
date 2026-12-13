@@ -2,6 +2,7 @@ import type { InfiniteData } from "@tanstack/react-query";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { AuthenticatedSessionScope } from "../../../platform/session/sessionScope";
 import { createSessionQueryMeta } from "../../../platform/query/sessionScope";
+import { restartOnRejectedCursor } from "../../../platform/query/restartOnRejectedCursor";
 import {
   recentlyViewedApi as defaultRecentlyViewedApi,
   wishlistApi as defaultWishlistApi,
@@ -74,20 +75,22 @@ const createWishlistListsQueryOptions = (
   api: WishlistApiPort = defaultWishlistApi,
 ) => ({
   queryKey: wishlistReadQueryKeys.lists(scope, accommodationId ?? null),
-  queryFn: ({
-    pageParam,
-    signal,
-  }: {
-    readonly pageParam: string | null;
-    readonly signal: AbortSignal;
-  }) =>
-    api.getWishlists(
-      getWishlistListParams({
-        ...(accommodationId === undefined ? {} : { accommodationId }),
-        cursor: pageParam,
-      }),
-      { signal },
-    ),
+  queryFn: restartOnRejectedCursor(
+    ({
+      pageParam,
+      signal,
+    }: {
+      readonly pageParam: string | null;
+      readonly signal: AbortSignal;
+    }) =>
+      api.getWishlists(
+        getWishlistListParams({
+          ...(accommodationId === undefined ? {} : { accommodationId }),
+          cursor: pageParam,
+        }),
+        { signal },
+      ),
+  ),
   initialPageParam: null as string | null,
   getNextPageParam: getNextWishlistCursor,
   enabled,
@@ -116,23 +119,25 @@ const createWishlistDetailQueryOptions = (
 ) => {
   return {
     queryKey: wishlistReadQueryKeys.detail(scope, wishlistId),
-    queryFn: ({
-      pageParam,
-      signal,
-    }: {
-      readonly pageParam: string | null;
-      readonly signal: AbortSignal;
-    }) => {
-      if (wishlistId === null) {
-        throw new TypeError("wishlistId is required for a detail query.");
-      }
+    queryFn: restartOnRejectedCursor(
+      ({
+        pageParam,
+        signal,
+      }: {
+        readonly pageParam: string | null;
+        readonly signal: AbortSignal;
+      }) => {
+        if (wishlistId === null) {
+          throw new TypeError("wishlistId is required for a detail query.");
+        }
 
-      return api.getWishlistAccommodations(
-        wishlistId,
-        getWishlistDetailParams({ cursor: pageParam }),
-        { signal },
-      );
-    },
+        return api.getWishlistAccommodations(
+          wishlistId,
+          getWishlistDetailParams({ cursor: pageParam }),
+          { signal },
+        );
+      },
+    ),
     initialPageParam: null as string | null,
     getNextPageParam: getNextDetailCursor,
     enabled: enabled && wishlistId !== null,

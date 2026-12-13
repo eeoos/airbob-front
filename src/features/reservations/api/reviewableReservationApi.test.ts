@@ -8,7 +8,7 @@ vi.mock("../../../platform/http/request", () => ({
 
 const mockRequestApiData = vi.mocked(requestApiData);
 
-const RESERVATION_UID = "reservation-123";
+const RESERVATION_UID = "7f3c1b2a-9d4e-4c6f-8a1b-2e5d7c9f0a11";
 
 const reservationWire: ReviewableReservationWire = {
   reservation_uid: RESERVATION_UID,
@@ -75,10 +75,16 @@ describe("reviewable reservation API adapter", () => {
     );
   });
 
-  it("rejects an encoded separator before transport", async () => {
-    await expect(
-      reviewableReservationApi.getReviewableReservation("..%2Fadmin"),
-    ).rejects.toMatchObject({ code: "INVALID_OPAQUE_PATH_SEGMENT" });
-    expect(mockRequestApiData).not.toHaveBeenCalled();
-  });
+  it.each(["..%2Fadmin", "reservation-123", "1-1-1-1-1"])(
+    "rejects the non-UUID reservation UID %s before transport",
+    async (uid) => {
+      await expect(
+        reviewableReservationApi.getReviewableReservation(uid),
+      ).rejects.toMatchObject({
+        code: "INVALID_RESERVATION_UID",
+        kind: "validation",
+      });
+      expect(mockRequestApiData).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { AppError } from "../../../platform/http/errors";
 import { useAuthForm, type AuthFormController } from "./authForm";
 import type { AuthFormValues } from "./auth";
 
@@ -15,6 +16,14 @@ const fillForm = (controller: AuthFormController, values: AuthFormValues) => {
   controller.setField("password", values.password);
   controller.setField("confirmPassword", values.confirmPassword);
 };
+
+const rejectedBody = () =>
+  new AppError({
+    kind: "validation",
+    code: "C001",
+    message: "invalid",
+    status: 400,
+  });
 
 describe("useAuthForm", () => {
   it("validates confirmation before invoking the signup command", async () => {
@@ -63,6 +72,32 @@ describe("useAuthForm", () => {
     expect(result.current.error).toBe(
       "이메일 또는 비밀번호가 올바르지 않습니다.",
     );
+  });
+
+  it("points at the email and password when the backend rejects the login body", async () => {
+    const login = vi.fn().mockRejectedValue(rejectedBody());
+    const { result } = renderHook(() => useAuthForm({ mode: "login", login }));
+
+    act(() => fillForm(result.current, validSignup));
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(result.current.error).toBe("이메일 또는 비밀번호를 확인해 주세요.");
+  });
+
+  it("keeps the general message when the backend rejects the signup body", async () => {
+    const signup = vi.fn().mockRejectedValue(rejectedBody());
+    const { result } = renderHook(() =>
+      useAuthForm({ mode: "signup", signup }),
+    );
+
+    act(() => fillForm(result.current, validSignup));
+    await act(async () => {
+      await result.current.submit();
+    });
+
+    expect(result.current.error).toBe("요청 처리 중 오류가 발생했습니다.");
   });
 
   it("shares one in-flight command across duplicate submissions", async () => {

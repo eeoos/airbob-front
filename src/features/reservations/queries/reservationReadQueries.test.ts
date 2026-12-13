@@ -276,7 +276,7 @@ describe("reservation read query boundary", () => {
     ).toBeUndefined();
   });
 
-  it("keeps missing authenticated scope network-inert", () => {
+  it("keeps missing authenticated scope network-inert", async () => {
     const { api, getList } = createApi();
     useReservationListReadQuery(
       {
@@ -291,12 +291,12 @@ describe("reservation read query boundary", () => {
     expect(options.enabled).toBe(false);
     expect(options.queryKey.at(-1)).toEqual({ session: null });
     expect(options).not.toHaveProperty("meta");
-    expect(() =>
+    await expect(
       options.queryFn({
         pageParam: undefined,
         signal: new AbortController().signal,
       }),
-    ).toThrow("authenticated session");
+    ).rejects.toThrow("authenticated session");
     expect(getList).not.toHaveBeenCalled();
   });
 

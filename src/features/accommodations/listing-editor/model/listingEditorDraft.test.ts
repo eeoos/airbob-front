@@ -4,6 +4,7 @@ import {
   cloneListingEditorFormData,
   getListingEditorFallbackProvenance,
   isListingEditorStepCompleted,
+  toListingEditorBasePrice,
   toListingEditorFormData,
 } from "./listingEditorDraft";
 
@@ -104,6 +105,34 @@ describe("listing editor draft model", () => {
     expect(buildListingEditorUpdate({ formData, baseline })).toEqual({});
   });
 
+  it.each([
+    ["5000", 5000],
+    ["130000", 130000],
+  ])("reads the base price %s as a whole number", (value, price) => {
+    expect(toListingEditorBasePrice(value)).toBe(price);
+  });
+
+  it.each(["", "12.5", "5000.5", "-5000", "0", "4999", "abc"])(
+    "does not read the base price %j as a savable price",
+    (value) => {
+      expect(toListingEditorBasePrice(value)).toBeNull();
+    },
+  );
+
+  it.each(["", "12.5", "-5000", "4999"])(
+    "keeps the unsavable base price %j out of the update",
+    (basePrice) => {
+      const baseline = toListingEditorFormData(accommodation());
+
+      expect(
+        buildListingEditorUpdate({
+          baseline,
+          formData: { ...baseline, basePrice, name: "새 이름" },
+        }),
+      ).toEqual({ name: "새 이름" });
+    },
+  );
+
   it("persists display fallbacks whose server source was null", () => {
     const source = accommodation({
       checkInTime: null,
@@ -145,4 +174,18 @@ describe("listing editor draft model", () => {
       }),
     ).toBe(false);
   });
+
+  it.each(["", "12.5", "4999"])(
+    "leaves the info step incomplete while the base price is %j",
+    (basePrice) => {
+      const form = {
+        ...toListingEditorFormData(accommodation()),
+        basePrice,
+      };
+      const options = { imageCount: 1, isNewDraft: false };
+
+      expect(isListingEditorStepCompleted(form, 3, options)).toBe(false);
+      expect(isListingEditorStepCompleted(form, 5, options)).toBe(false);
+    },
+  );
 });
