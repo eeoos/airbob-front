@@ -26,6 +26,7 @@ extends = ":read-only"
 # src/verification-gate.test.ts reads it.
 [permissions.airbob-front-readonly.filesystem.":workspace_roots"]
 "**/.env" = "deny"
+"**/.env." = "deny"
 "**/.env.[!e]*" = "deny"
 "**/.env.e" = "deny"
 "**/.env.e[!x]*" = "deny"
