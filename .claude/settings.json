@@ -36,7 +36,7 @@
     "enabled": true,
     "filesystem": {
       "allowWrite": ["/tmp"],
-      "denyWrite": [".codex"],
+      "denyWrite": [".codex", ".claude/hooks", ".claude/worktrees/*/.codex"],
       "denyRead": ["~/.ssh", "~/.aws"],
       "allowRead": [".env.example"]
     },
