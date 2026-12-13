@@ -21,12 +21,25 @@ extends = ":read-only"
 "~/.aws" = "deny"
 
 # A denied glob cannot be re-allowed by a more specific entry, so `.env.*` is
-# written as two globs that leave names starting with `.env.ex` readable.
-# `.env.example` must stay readable: src/verification-gate.test.ts reads it.
+# written as one pair of globs per letter of "example". Together they deny every
+# `.env.<suffix>` except `.env.example`, which must stay readable:
+# src/verification-gate.test.ts reads it.
 [permissions.airbob-front-readonly.filesystem.":workspace_roots"]
 "**/.env" = "deny"
 "**/.env.[!e]*" = "deny"
+"**/.env.e" = "deny"
 "**/.env.e[!x]*" = "deny"
+"**/.env.ex" = "deny"
+"**/.env.ex[!a]*" = "deny"
+"**/.env.exa" = "deny"
+"**/.env.exa[!m]*" = "deny"
+"**/.env.exam" = "deny"
+"**/.env.exam[!p]*" = "deny"
+"**/.env.examp" = "deny"
+"**/.env.examp[!l]*" = "deny"
+"**/.env.exampl" = "deny"
+"**/.env.exampl[!e]*" = "deny"
+"**/.env.example?*" = "deny"
 "**/secrets/**" = "deny"
 
 # Default for this repository: the base plus writes in the project and temp
@@ -41,6 +54,8 @@ extends = "airbob-front-readonly"
 
 # `.git` is read-only by default under a writable root; open it so commits
 # work, but keep hooks and config read-only (they run code outside the sandbox).
+# In a linked worktree `.git` is a file and the real Git directory lies outside
+# the workspace root, so this profile cannot commit from a linked worktree.
 [permissions.airbob-front.filesystem.":workspace_roots"]
 "." = "write"
 ".git" = "write"
