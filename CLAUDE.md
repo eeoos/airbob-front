@@ -57,7 +57,9 @@ Write PR titles and bodies with the `pr-description` skill; the format is `.gith
 
 ## AI code review
 
-Before pushing a branch whose PR changes code (not only `docs/` or `*.md`; agent policy in `CLAUDE.md` and `.claude/`, and the review criteria `docs/development/code-review.md` count as code), follow the `pr-ai-review` skill: a Codex review of the branch diff, then verify each finding, show the verdicts to the user and wait for their confirmation before fixing, then fix and record.
+Before pushing a branch whose PR changes code (not only `docs/` or `*.md`; agent policy in `CLAUDE.md` and `.claude/`, and the review criteria `docs/development/code-review.md` count as code), follow the `pr-ai-review` skill: a Codex review of the branch diff, then verify each finding, show the verdicts to the user and wait for their confirmation before fixing, then fix and record. After opening the PR with the `claude-review` label, follow part B of the same skill.
+
+The Claude review runs from two workflows: `claude-review-request.yml` (`pull_request`, no permissions, runs nothing) and `claude-review.yml` (`workflow_run`, default-branch code). The review job takes its script from the backend repository (`eeoos/airbob`, `scripts/ci`) at the commit pinned in `claude-review.yml` and authenticates by workload identity federation. Never check out, install from, or run anything from the PR head in that job, and do not add an API key secret, switch to `pull_request_target`, or replace the pinned commit with a branch or tag.
 
 ## Behavioral guidelines
 
