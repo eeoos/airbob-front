@@ -36,7 +36,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
      - 사용자 결정이나 선호는 쓰지 않는다. Codex가 저장소에서 확인할 수 없는 근거다. 이전 결정과 부딪히는 지적도 A.3의 기준으로 판정한다.
    - 출력은 `.cache/review/`에 둔다. `.gitignore`가 무시하는 폴더다. `build/`는 `npm run build`가 비우므로 쓰지 않는다.
    - `-c default_permissions="airbob-front-readonly"`는 `.codex/config.toml`에 정의한 읽기 전용 프로필이다(사용자 결정, 2026-12-13). 쓰기와 네트워크를 막고, `.env` 파일과 `secrets/`, `~/.ssh`, `~/.aws` 읽기도 막는다. `-s read-only`는 쓰지 않는다. `-s`를 주면 Codex가 프로필을 무시해 `.env`가 읽힌다.
-   - `-c service_tier="priority"`는 Fast 등급이다(사용자 결정). 빠른 대신 사용량이 더 든다. 재리뷰와 넘김·오탐 근거 확인(A.4)에도 붙인다.
+   - `-c service_tier="priority"`는 Fast 등급이다. 빠른 대신 사용량이 더 든다. 2026-12-31까지는 Codex 리뷰를 Fast로 돌린다(사용자 결정, 2026-12-13). 그 뒤에도 쓸지는 사용자에게 확인한다. 재리뷰와 넘김·오탐 근거 확인(A.4)에도 붙인다.
    - `codex exec review --commit`은 지시문과 함께 쓸 수 없다. 그래서 일반 `exec`를 쓴다.
    - 지시문은 인용한 heredoc(`<<'PROMPT'`)으로 표준 입력에 넘긴다. `codex exec`는 지시문 자리의 `-`를 보고 표준 입력에서 읽는다. 큰따옴표 인자로 넘기면 셸이 지시문의 백틱을 명령으로 실행해, 범위 표기가 사라지고 `git log`와 `git diff` 출력이 지시문에 들어간다.
    - heredoc이 끝나면 표준 입력도 끝나므로 입력을 기다리며 멈추지 않는다. 지시문을 인자로 넘길 때는 `< /dev/null`로 입력을 닫는다. 열어 두면 백그라운드에서 `Reading additional input from stdin...`에서 멈춘다.
