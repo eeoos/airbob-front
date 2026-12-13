@@ -45,17 +45,18 @@ Codex 프로필은 두 개다. `airbob-front`가 기본이다. `airbob-front-rea
   - 훅이 돌리는 ESLint 설정과 테스트는 에이전트가 고칠 수 있는 코드다. 훅 스크립트는 이 검사를 `codex sandbox -P airbob-front`로 감싸 Codex 프로필의 제한 안에서 돌린다. Claude Code의 훅도 같은 방법을 쓴다.
   - 훅 스크립트와 훅 선언은 에이전트가 마음대로 고치지 못한다.
     - Codex 프로필은 `.claude/hooks`, `.claude/settings.json`, `.claude/settings.local.json`, `.claude/worktrees`를 읽기 전용으로 둔다. `.codex/`는 Codex가 기본으로 막는다.
-    - Claude Code가 편집 도구(Edit, Write)로 `.codex/`를 고치려 하면 사용자에게 묻는다(`permissions.ask`). 샌드박스 안의 명령은 `.codex/`에 쓰지 못한다(`sandbox.filesystem.denyWrite`).
+    - Claude Code가 편집 도구(Edit, Write)로 `.codex/`를 고치려 하면 사용자에게 묻는다(`permissions.ask`). 샌드박스 안의 명령은 `.codex/`와 `.claude/hooks`에 쓰지 못한다(`sandbox.filesystem.denyWrite`). `.claude/hooks`는 Claude Code가 기본으로도 막지만 공식 문서에 적힌 동작이 아니라서 함께 적어 뒀다.
     - Claude Code가 샌드박스 밖에서 돌리는 명령은 이 제한을 받지 않는다. 그런 명령은 실행 전에 권한 확인을 거친다. 확인은 사용자가 하고, auto 모드에서는 분류기가 한다.
     - `.claude/`는 Claude Code가 보호 경로로 다룬다. 고치려 하면 기본 모드에서는 사용자에게 묻고, auto 모드에서는 분류기가 판단하고, 권한 우회 모드에서는 묻지 않는다.
-- **Stop 훅이 막는 횟수.** Claude Code는 스스로 횟수를 제한한다. Codex는 제한이 없어 `pre-stop.sh`가 세 번 실패하면 더 막지 않고 경고를 낸다.
+- **Stop 훅이 막는 횟수.** Claude Code는 Stop 훅이 연속으로 8번 막으면 다음에는 풀어 준다. Claude가 도구를 쓰면 횟수를 다시 세므로, 무언가를 고치는 동안에는 계속 막힌다. Codex는 제한이 없어 `pre-stop.sh`가 세 번 실패하면 더 막지 않고 경고를 낸다.
 
 ## worktree에서
 
 - Claude Code 세션이 도중에 worktree로 들어가도 `CLAUDE_PROJECT_DIR`은 처음 폴더 그대로다. 그래서 편집 훅은 고친 파일이 속한 체크아웃을, Stop 훅은 세션이 지금 있는 폴더의 체크아웃을 검사한다.
 - Codex 훅은 세션을 시작한 체크아웃만 검사한다. 그 안에 든 다른 worktree의 파일을 고쳐도 시작한 체크아웃의 파일로 다룬다.
 - 쓰기 제한은 각 도구가 실행된 폴더 기준이다. Codex 프로필은 `.claude/worktrees`를 읽기 전용으로 둬서, 상위 폴더에서 연 세션이 그 안의 worktree를 고치지 못한다. worktree의 파일은 그 worktree에서 연 세션으로 고친다.
-- Claude Code의 `sandbox.filesystem.denyWrite`는 상위 폴더 안에 든 worktree의 `.codex/`에는 걸리지 않는다. worktree 경로로 Codex 훅을 승인하기 전에는 그 worktree의 `.codex/hooks/*.sh`가 커밋된 것과 같은지 `git status`로 확인한다.
+- Claude Code 훅은 worktree의 파일을 검사할 때 그 worktree의 `.codex/config.toml`에 있는 프로필을 쓴다. 그래서 상위 폴더에서 연 세션의 셸 명령이 worktree의 `.codex/`를 고치지 못하게 `sandbox.filesystem.denyWrite`에 `.claude/worktrees/*/.codex`를 뒀다.
+- 이 패턴은 macOS에서만 동작한다. Linux에서는 걸리지 않으므로, worktree에서 작업하거나 worktree 경로로 Codex 훅을 승인하기 전에 그 worktree의 `.codex/`가 커밋된 것과 같은지 `git status`로 확인한다.
 - worktree마다 `npm ci`로 `node_modules`를 따로 설치한다. 없거나 다른 체크아웃으로 가는 링크면 샌드박스 안의 테스트가 임시 파일을 쓰지 못해 시작하지 못한다.
 - Codex는 연결된 worktree에서 커밋하지 못한다. 실제 Git 폴더가 작업 폴더 밖에 있어 프로필이 쓰기를 막는다.
 
