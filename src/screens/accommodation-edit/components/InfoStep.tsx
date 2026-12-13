@@ -110,7 +110,9 @@ export const InfoStep: React.FC<InfoStepProps> = ({
         required
         min={5000}
       />
-      <p className={styles.helperText}>1박 기준 가격입니다.</p>
+      <p className={styles.helperText}>
+        1박 기준 가격입니다. 5,000원 이상의 정수로 입력해 주세요.
+      </p>
     </div>
 
     <div className={styles.section}>

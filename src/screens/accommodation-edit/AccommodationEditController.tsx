@@ -52,6 +52,9 @@ export interface AccommodationEditControllerProps {
   readonly onNavigateToHostProfile: () => void;
 }
 
+const UNSAVABLE_BASE_PRICE_MESSAGE =
+  "기본 가격은 5,000원 이상의 정수로 입력해 주세요.";
+
 const commandInteractionLockedStatuses = new Set([
   "deleting-image",
   "reconciling-delete",
@@ -304,14 +307,18 @@ export function AccommodationEditController({
       } else {
         const captured = draft.capturePersistence();
         if (!captured) return;
+        const savesDraft = intent !== "advance" || currentStep === 4;
+        if (savesDraft && captured.hasUnsavableBasePrice) {
+          setLocalError(UNSAVABLE_BASE_PRICE_MESSAGE);
+          return;
+        }
         result = await workflow.execute({
           intent,
           pendingFiles:
             intent === "advance" && currentStep !== 2 && currentStep !== 4
               ? []
               : images.getPendingFiles(),
-          update:
-            intent === "advance" && currentStep !== 4 ? {} : captured.update,
+          update: savesDraft ? captured.update : {},
           onUploadProgress: images.setUploadProgress,
         });
       }

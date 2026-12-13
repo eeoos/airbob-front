@@ -173,6 +173,16 @@ const toCompleteAddress = (
   };
 };
 
+const MINIMUM_BASE_PRICE = 5000;
+
+/** The nightly price as the whole number the API accepts, or null when the entry cannot be saved. */
+export const toListingEditorBasePrice = (value: string): number | null => {
+  const price = Number(value);
+  return Number.isSafeInteger(price) && price >= MINIMUM_BASE_PRICE
+    ? price
+    : null;
+};
+
 const toOccupancyPolicy = (
   policy: ListingEditorFormData["occupancyPolicyInfo"],
   baselinePolicy: ListingEditorAccommodation["occupancyPolicy"],
@@ -212,8 +222,11 @@ export const buildListingEditorUpdate = ({
     update.description = formData.description;
   }
   if (formData.basePrice !== baseline.basePrice) {
-    update.basePrice = Number(formData.basePrice);
-    update.currency = "KRW";
+    const basePrice = toListingEditorBasePrice(formData.basePrice);
+    if (basePrice !== null) {
+      update.basePrice = basePrice;
+      update.currency = "KRW";
+    }
   }
   if (formData.type !== baseline.type) update.type = formData.type;
   if (
@@ -258,7 +271,7 @@ export const isListingEditorStepCompleted = (
   const infoComplete = Boolean(
     formData.name &&
     formData.description &&
-    formData.basePrice &&
+    toListingEditorBasePrice(formData.basePrice) !== null &&
     formData.type &&
     formData.occupancyPolicyInfo.maxOccupancy,
   );

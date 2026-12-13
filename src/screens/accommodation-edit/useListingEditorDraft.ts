@@ -6,6 +6,7 @@ import {
   createDefaultListingEditorFormData,
   getListingEditorFallbackProvenance,
   isListingEditorStepCompleted,
+  toListingEditorBasePrice,
   toListingEditorFormData,
   type ListingEditorFallbackProvenance,
   type ListingEditorStep,
@@ -116,6 +117,9 @@ export const useListingEditorDraft = () => {
     if (!baseline) return null;
     const submittedForm = cloneListingEditorFormData(formData);
     return {
+      hasUnsavableBasePrice:
+        submittedForm.basePrice !== baseline.basePrice &&
+        toListingEditorBasePrice(submittedForm.basePrice) === null,
       update: buildListingEditorUpdate({
         formData: submittedForm,
         baseline,

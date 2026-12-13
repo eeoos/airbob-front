@@ -347,6 +347,84 @@ describe("AccommodationEditController", () => {
     });
   });
 
+  it.each(["", "12.5", "-5000", "4999"])(
+    "does not save and exit while the changed base price is %j",
+    async (basePrice) => {
+      const props = createProps();
+      await renderReadyController(props);
+
+      act(() => currentScreen().actions.onFieldChange("basePrice", basePrice));
+      act(() => currentScreen().actions.onSaveAndExit());
+
+      expect(currentScreen().state.error).toBe(
+        "기본 가격은 5,000원 이상의 정수로 입력해 주세요.",
+      );
+      expect(props.api.update).not.toHaveBeenCalled();
+      expect(props.onNavigateToHostProfile).not.toHaveBeenCalled();
+
+      act(() => currentScreen().actions.onClearError());
+      act(() => currentScreen().actions.onFieldChange("basePrice", "130000"));
+      act(() => currentScreen().actions.onSaveAndExit());
+      await waitFor(() =>
+        expect(props.onNavigateToHostProfile).toHaveBeenCalledTimes(1),
+      );
+      expect(props.api.update).toHaveBeenCalledWith(
+        3,
+        { basePrice: 130000, currency: "KRW" },
+        { signal: expect.any(AbortSignal) },
+      );
+    },
+  );
+
+  it("does not save an unsavable base price when a later step advances", async () => {
+    const props = createProps();
+    await renderReadyController(props);
+
+    act(() => currentScreen().actions.onFieldChange("basePrice", "12.5"));
+    act(() => currentScreen().actions.onStepClick(4));
+    expect(currentScreen().state.currentStep).toBe(4);
+    act(() => currentScreen().actions.onNext());
+
+    expect(currentScreen().state.error).toBe(
+      "기본 가격은 5,000원 이상의 정수로 입력해 주세요.",
+    );
+    expect(props.api.update).not.toHaveBeenCalled();
+    expect(currentScreen().state.currentStep).toBe(4);
+  });
+
+  it("keeps the next step closed while the base price on the info step is unsavable", async () => {
+    const props = createProps();
+    await renderReadyController(props);
+
+    act(() => currentScreen().actions.onStepClick(3));
+    expect(currentScreen().state.canProceedToNext).toBe(true);
+
+    act(() => currentScreen().actions.onFieldChange("basePrice", "4999"));
+    expect(currentScreen().state.canProceedToNext).toBe(false);
+  });
+
+  it("saves and exits with an untouched empty base price on a new draft", async () => {
+    const props = createProps();
+    props.isNewDraft = true;
+    props.api.getHostDetail.mockResolvedValue({
+      ...accommodation,
+      basePrice: null,
+    });
+    await renderReadyController(props);
+
+    act(() => currentScreen().actions.onFieldChange("name", "초안 숙소"));
+    act(() => currentScreen().actions.onSaveAndExit());
+    await waitFor(() =>
+      expect(props.onNavigateToHostProfile).toHaveBeenCalledTimes(1),
+    );
+
+    expect(props.api.update).toHaveBeenCalledWith(
+      3,
+      { name: "초안 숙소" },
+      { signal: expect.any(AbortSignal) },
+    );
+  });
+
   it("persists null-source defaults without relying on draft route state", async () => {
     const props = createProps();
     props.isNewDraft = false;
