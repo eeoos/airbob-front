@@ -63,7 +63,7 @@ Codex 프로필은 `.agents/`에 쓰지 못한다. `.codex/`처럼 Codex가 기�
 - 이 패턴은 macOS에서만 동작한다. Linux에서는 걸리지 않으므로, 상위 폴더에서 연 세션으로 그 안의 worktree를 작업하지 말고 그 worktree에서 세션을 시작한다. worktree 경로로 Codex 훅을 승인하기 전에는 `git -C <worktree> status --short -- .codex`로 `.codex/`가 커밋된 것과 같은지 확인한다.
 - 쓰기 금지 때문에 `.codex/`나 `.claude/hooks`의 파일을 만들거나 지우거나 바꾸는 Git 명령은 Claude Code의 샌드박스 안에서 실패한다. worktree 만들기와 지우기(`git worktree add`, `git worktree remove`), 이 파일들이 서로 다른 브랜치 사이의 전환과 병합이 그렇다. 이런 명령은 샌드박스 밖에서 실행한다.
 - worktree마다 `npm ci`로 `node_modules`를 따로 설치한다. 없거나 다른 체크아웃으로 가는 링크면 샌드박스 안의 테스트가 임시 파일을 쓰지 못해 시작하지 못한다.
-- Codex는 연결된 worktree에서 커밋하지 못한다. 실제 Git 폴더가 작업 폴더 밖에 있어 프로필이 쓰기를 막는다.
+- Codex는 연결된 worktree에서 Git 폴더에 쓰는 명령(커밋, fetch, push 등)을 샌드박스 안에서 실행하지 못한다. 실제 Git 폴더가 작업 폴더 밖에 있어 프로필이 쓰기를 막는다.
 
 ## 테스트 표시 파일
 
