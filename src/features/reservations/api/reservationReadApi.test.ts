@@ -14,7 +14,7 @@ vi.mock("../../../platform/http/request", () => ({
 
 const mockRequestApiData = vi.mocked(requestApiData);
 
-const RESERVATION_UID = "reservation-123";
+const RESERVATION_UID = "7f3c1b2a-9d4e-4c6f-8a1b-2e5d7c9f0a11";
 
 const accommodation = {
   id: 7,
@@ -155,10 +155,38 @@ describe("reservation read API adapter", () => {
     expect(detail.payment).toEqual({ totalAmount: 100001 });
   });
 
-  it("rejects a path-shaped UID before transport", async () => {
-    await expect(
-      reservationReadApi.getDetail("guest", "..%2F..%2Fadmin"),
-    ).rejects.toMatchObject({ code: "INVALID_OPAQUE_PATH_SEGMENT" });
-    expect(mockRequestApiData).not.toHaveBeenCalled();
+  it.each([
+    "..%2F..%2Fadmin",
+    "reservation-123",
+    "1-1-1-1-1",
+    "7f3c1b2a9d4e4c6f8a1b2e5d7c9f0a11",
+    "{7f3c1b2a-9d4e-4c6f-8a1b-2e5d7c9f0a11}",
+  ])(
+    "rejects the non-UUID reservation UID %s before transport",
+    async (uid) => {
+      await expect(
+        reservationReadApi.getDetail("guest", uid),
+      ).rejects.toMatchObject({
+        code: "INVALID_RESERVATION_UID",
+        kind: "validation",
+      });
+      expect(mockRequestApiData).not.toHaveBeenCalled();
+    },
+  );
+
+  it("sends an upper-case UUID as written", async () => {
+    const upperCaseUid = RESERVATION_UID.toUpperCase();
+    mockRequestApiData.mockResolvedValue({
+      ...detailBase,
+      guest: member,
+    } satisfies HostReservationDetailWire);
+
+    await reservationReadApi.getDetail("host", upperCaseUid);
+
+    expect(mockRequestApiData).toHaveBeenCalledWith({
+      method: "GET",
+      path: `/profile/host/reservations/${upperCaseUid}`,
+      signal: undefined,
+    });
   });
 });

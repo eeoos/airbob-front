@@ -6,6 +6,8 @@ import {
 const backendMessages: Readonly<Record<string, string>> = {
   M004: "로그인이 필요합니다.",
   R001: "존재하지 않는 예약입니다.",
+  // A UID that is not a UUID is rejected before the request and reads as a missing reservation.
+  INVALID_RESERVATION_UID: "존재하지 않는 예약입니다.",
   R404: "예약을 찾을 수 없습니다.",
   V003: "리뷰를 작성할 권한이 없습니다.",
   V004: "이미 리뷰를 작성했습니다.",

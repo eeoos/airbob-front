@@ -1,4 +1,5 @@
 import { createSessionQueryMeta } from "../../../platform/query/sessionScope";
+import { restartOnRejectedCursor } from "../../../platform/query/restartOnRejectedCursor";
 import type { AuthenticatedSessionScope } from "../../../platform/session/sessionScope";
 import { hostListingsApi as defaultHostListingsApi } from "../api/hostListingsApi";
 import type { HostListingFilterStatus } from "../model/hostListing";
@@ -24,21 +25,23 @@ export const createHostListingInfiniteQueryOptions = (
   api: HostListingsApiPort = defaultHostListingsApi,
 ) => ({
   queryKey: hostListingQueryKeys.list(scope, { size, status }),
-  queryFn: ({
-    pageParam,
-    signal,
-  }: {
-    readonly pageParam: string | undefined;
-    readonly signal: AbortSignal;
-  }) =>
-    api.getHostListings(
-      {
-        ...(pageParam === undefined ? {} : { cursor: pageParam }),
-        size,
-        status,
-      },
-      { signal },
-    ),
+  queryFn: restartOnRejectedCursor(
+    ({
+      pageParam,
+      signal,
+    }: {
+      readonly pageParam: string | undefined;
+      readonly signal: AbortSignal;
+    }) =>
+      api.getHostListings(
+        {
+          ...(pageParam === undefined ? {} : { cursor: pageParam }),
+          size,
+          status,
+        },
+        { signal },
+      ),
+  ),
   initialPageParam: undefined as string | undefined,
   enabled,
   getNextPageParam: (
