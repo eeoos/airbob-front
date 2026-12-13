@@ -15,11 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "f=$(jq -r '.tool_input.file_path // empty'); [ -n \"$f\" ] || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && npx --no-install eslint --no-warn-ignored --max-warnings=0 \"$f\" 1>&2 || exit 2"
-          },
-          {
-            "type": "command",
-            "command": "in=$(cat); f=$(printf '%s' \"$in\" | jq -r '.tool_input.file_path // empty'); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/*) touch \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --absolute-git-dir)/claude-test-pending-$(printf '%s' \"$in\" | jq -r '.session_id')\" ;; esac"
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit.sh\""
           }
         ]
       }
@@ -29,7 +25,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "s=$(jq -r '.session_id'); cd \"$CLAUDE_PROJECT_DIR\" && m=\"$(git rev-parse --absolute-git-dir)/claude-test-pending-$s\" && [ -e \"$m\" ] || exit 0; npm test 1>&2 || exit 2; rm -f \"$m\""
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-stop.sh\""
           }
         ]
       }
