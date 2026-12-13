@@ -1,4 +1,5 @@
 import { isAppError } from "../../../platform/http/errors";
+import type { AuthMode } from "./auth";
 
 const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   M001: "이메일 또는 비밀번호가 일치하지 않습니다.",
@@ -16,7 +17,7 @@ const getErrorCode = (error: unknown): string | null => {
   return typeof code === "string" ? code : null;
 };
 
-export const toAuthErrorMessage = (error: unknown): string => {
+export const toAuthErrorMessage = (error: unknown, mode: AuthMode): string => {
   const code = getErrorCode(error);
 
   if (code && AUTH_ERROR_MESSAGES[code]) {
@@ -24,6 +25,11 @@ export const toAuthErrorMessage = (error: unknown): string => {
   }
 
   if (isAppError(error)) {
+    // The login body carries only the email and password, and the rejected field is not read here.
+    if (mode === "login" && error.kind === "validation") {
+      return "이메일 또는 비밀번호를 확인해 주세요.";
+    }
+
     switch (error.kind) {
       case "network":
         return "네트워크 오류가 발생했습니다.";
