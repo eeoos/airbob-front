@@ -59,7 +59,7 @@ jobs:
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: git fetch --no-tags --quiet origin "$BASE_SHA" "$HEAD_SHA"
       # 리뷰 도구: 백엔드 저장소의 scripts/ci를 전체 커밋 SHA로 고정. 올릴 때는 ref만 바꾸고, 그 커밋의 스크립트로
-      # 이 저장소를 --dry-run해 본 뒤 올림(.claude/skills/pr-ai-review의 B)
+      # 이 저장소를 --dry-run해 본 뒤 올림(pr-ai-review 스킬의 B)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: eeoos/airbob

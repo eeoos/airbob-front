@@ -13,6 +13,8 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
 
 **리뷰어의 계열:** PR 전 리뷰어는 작성자와 같은 Codex다. 대화 기록이 없는 새 세션으로 돌려 작성자의 맥락을 넘기지 않는다. 작성자와 다른 AI의 확인은 PR 후 Claude 리뷰가 맡는다(2026-12-14 결정). Claude 리뷰가 Codex가 놓친 지적(기록 파일의 "2단계 추가 발견")을 자주 찾으면, PR 전 리뷰어를 Claude로 바꿀지 사용자와 다시 정한다.
 
+**커밋:** 연결된 worktree에서는 기본 프로필이 Git 폴더 쓰기를 막아 `git add`와 `git commit`이 실패한다(`docs/development/agent-settings.md`의 "worktree에서"). 이 스킬의 커밋(A.4, A.5, B.4)은 그때 샌드박스 밖 실행 승인을 받아 한다.
+
 이 파일은 Codex용이다. 같은 절차의 Claude Code용이 `.claude/skills/pr-ai-review/SKILL.md`에 있다. 규칙을 바꾸면 둘 다 고친다.
 
 이 절차는 백엔드 저장소(`eeoos/airbob`)의 같은 이름 스킬에서 옮겼다. Claude 리뷰 스크립트는 복사하지 않고 백엔드 저장소의 것을 고정한 커밋으로 받아 쓴다(B.1).
@@ -24,7 +26,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - `git diff --stat <base>...HEAD`로 확인한다.
    - 문서(`docs/`, `*.md`)만 바뀌었으면 건너뛰고, PR 본문에 "문서만 바뀌어 생략"이라고 쓴다. 단 에이전트 규칙(`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`)과 리뷰 기준(`docs/development/code-review.md`)은 문서로 보지 않는다.
 2. **Codex를 실행한다.**
-   - 샌드박스 밖 실행 승인을 요청해 실행한다. 리뷰용 `codex exec`는 OpenAI 접속과 `~/.codex`가 필요한데, 이 세션의 프로필(`airbob-front`)은 둘 다 막는다.
+   - 샌드박스 밖 실행 승인을 요청해 실행한다. 리뷰용 `codex exec`는 OpenAI 접속과 `~/.codex` 쓰기가 필요한데, 이 세션의 프로필(`airbob-front`)은 둘 다 허용하지 않는다.
    - 몇 분 걸린다. 끝날 때까지 기다리고, 시작과 끝 시각을 적는다.
 
    ```
@@ -143,6 +145,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - 실행이 취소(cancelled)되면 미완료로 보고 라벨로 다시 돌린다. 같은 PR의 리뷰 요청이 겹치면(예: 리뷰가 도는 동안 라벨을 다시 붙임) 대기 중이던 리뷰가 새 요청으로 바뀌며 취소될 수 있다.
 2. **결과를 읽는다.** 판정에 쓰는 리뷰 본문은 PR 댓글이 아니라 **기다린 리뷰 실행의 로그**에서 읽는다.
    - 이유: 로그는 main의 워크플로가 남겨 PR이 손댈 수 없다. 반면 PR의 워크플로는 같은 마커와 실행 ID를 넣은 댓글을 `github-actions[bot]` 이름으로 달 수 있다. 댓글(`<!-- airbob-claude-review -->`로 시작, 인라인 댓글 없음)은 사람이 보는 사본이다.
+   - 로그는 `api.github.com`이 넘겨주는 `results-receiver.actions.githubusercontent.com`에서 받는다. 기본 프로필(`airbob-front`)은 이 주소를 막으므로(`Forbidden`), `gh run view --log`는 샌드박스 밖 실행 승인을 받아 실행한다.
    - 스크립트는 응답을 받으면 토큰 수를 출력하고, 리뷰 본문을 마커부터 `::***::` 줄(워크플로 명령을 다시 켠 줄)까지 출력한 뒤 게시한다.
 
      ```
