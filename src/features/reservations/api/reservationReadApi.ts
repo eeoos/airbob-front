@@ -9,7 +9,6 @@ import type {
   ReservationReadApiPort,
   ReservationReadRequestOptions,
 } from "../ports/reservationReadApiPort";
-import { encodeOpaquePathSegment } from "../../../platform/http/opaquePathSegment";
 import type {
   GuestReservationDetailWire,
   GuestReservationPageWire,
@@ -22,6 +21,7 @@ import {
   toHostReservationDetail,
   toHostReservationPage,
 } from "./reservationReadMappers";
+import { toReservationUidPathSegment } from "./reservationUidPathSegment";
 
 type ReservationReadApiTransport = typeof requestApiData;
 
@@ -31,7 +31,7 @@ const listPath = (audience: ReservationReadAudience) =>
 const detailPath = (
   audience: ReservationReadAudience,
   reservationUid: string,
-) => `${listPath(audience)}/${encodeOpaquePathSegment(reservationUid)}`;
+) => `${listPath(audience)}/${toReservationUidPathSegment(reservationUid)}`;
 
 const toListParams = ({
   cursor,

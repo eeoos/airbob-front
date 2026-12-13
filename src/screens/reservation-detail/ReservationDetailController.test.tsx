@@ -225,6 +225,46 @@ describe("ReservationDetailController", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it.each(["guest", "host"] as const)(
+    "shows a non-UUID %s reservation UID as a missing reservation without requesting it",
+    async (variant) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+      renderController(
+        variant === "guest" ? (
+          <ReservationDetailController
+            variant="guest"
+            buildMapEmbedUrl={() => null}
+            feedbackMessage={null}
+            navigation={{
+              back: vi.fn(),
+              backToProfile: vi.fn(),
+              openAccommodation: vi.fn(),
+              openReview: vi.fn(),
+            }}
+            reservationUid="not-a-uuid"
+            resolveImageUrl={() => ""}
+            scope={scope}
+          />
+        ) : (
+          <ReservationDetailController
+            variant="host"
+            navigation={{ back: vi.fn(), openAccommodation: vi.fn() }}
+            reservationUid="not-a-uuid"
+            resolveImageUrl={() => ""}
+            scope={scope}
+          />
+        ),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "존재하지 않는 예약입니다.",
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    },
+  );
+
   it("maps host detail without guest-only controls", async () => {
     const { api, getDetail } = createApi();
     getDetail.mockResolvedValue(hostReservation());

@@ -3,7 +3,10 @@ import { readStringField } from "../../shared/lib/readStringField";
 export const toReservationDetailErrorMessage = (error: unknown): string => {
   const code = readStringField(error, "code");
 
-  if (code === "R001") return "존재하지 않는 예약입니다.";
+  // A UID that is not a UUID is rejected before the request and reads as a missing reservation.
+  if (code === "R001" || code === "INVALID_RESERVATION_UID") {
+    return "존재하지 않는 예약입니다.";
+  }
 
   const kind = readStringField(error, "kind");
   if (kind === "network" || kind === "timeout") {
