@@ -56,7 +56,8 @@ Codex 프로필은 두 개다. `airbob-front`가 기본이다. `airbob-front-rea
 - Codex 훅은 세션을 시작한 체크아웃만 검사한다. 그 안에 든 다른 worktree의 파일을 고쳐도 시작한 체크아웃의 파일로 다룬다.
 - 쓰기 제한은 각 도구가 실행된 폴더 기준이다. Codex 프로필은 `.claude/worktrees`를 읽기 전용으로 둬서, 상위 폴더에서 연 세션이 그 안의 worktree를 고치지 못한다. worktree의 파일은 그 worktree에서 연 세션으로 고친다.
 - Claude Code 훅은 worktree의 파일을 검사할 때 그 worktree의 `.codex/config.toml`에 있는 프로필을 쓴다. 그래서 상위 폴더에서 연 세션의 셸 명령이 worktree의 `.codex/`를 고치지 못하게 `sandbox.filesystem.denyWrite`에 `.claude/worktrees/*/.codex`를 뒀다.
-- 이 패턴은 macOS에서만 동작한다. Linux에서는 걸리지 않으므로, worktree에서 작업하거나 worktree 경로로 Codex 훅을 승인하기 전에 그 worktree의 `.codex/`가 커밋된 것과 같은지 `git status`로 확인한다.
+- 이 패턴은 macOS에서만 동작한다. Linux에서는 걸리지 않으므로, 상위 폴더에서 연 세션으로 그 안의 worktree를 작업하지 말고 그 worktree에서 세션을 시작한다. worktree 경로로 Codex 훅을 승인하기 전에는 `git -C <worktree> status --short -- .codex`로 `.codex/`가 커밋된 것과 같은지 확인한다.
+- 쓰기 금지 때문에 `.codex/`나 `.claude/hooks`의 파일을 만들거나 지우거나 바꾸는 Git 명령은 Claude Code의 샌드박스 안에서 실패한다. worktree 만들기와 지우기(`git worktree add`, `git worktree remove`), 이 파일들이 서로 다른 브랜치 사이의 전환과 병합이 그렇다. 이런 명령은 샌드박스 밖에서 실행한다.
 - worktree마다 `npm ci`로 `node_modules`를 따로 설치한다. 없거나 다른 체크아웃으로 가는 링크면 샌드박스 안의 테스트가 임시 파일을 쓰지 못해 시작하지 못한다.
 - Codex는 연결된 worktree에서 커밋하지 못한다. 실제 Git 폴더가 작업 폴더 밖에 있어 프로필이 쓰기를 막는다.
 
