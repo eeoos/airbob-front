@@ -1,6 +1,6 @@
 ---
 name: pr-ai-review
-description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 Codex로 브랜치 diff를 리뷰하고, PR을 연 뒤 Claude 리뷰 댓글이 달리면 지적을 검증·판정·기록할 때 사용한다.
+description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 Codex로 브랜치 diff를 리뷰하고, PR을 연 뒤 Claude 리뷰 실행을 기다려 지적을 검증·판정·기록할 때 사용한다.
 ---
 
 # AI 코드 리뷰 절차
@@ -100,11 +100,11 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
 1. **실행을 기다린다.**
    - 초안이 아닌 PR에 `claude-review` 라벨을 붙이면 `claude-review-request.yml`이 PR에서 돈다. 그 실행이 끝나면 main의 `claude-review.yml`이 `workflow_run`으로 리뷰 스크립트를 돌린다. Messages API 1회, 도구 없음이다. PR을 열거나 다시 열거나 push해도 돌지 않는다.
    - 리뷰 스크립트(`scripts/ci/claude_review.py`)는 이 저장소에 없다. `claude-review.yml`이 백엔드 저장소(`eeoos/airbob`)의 `scripts/ci`를 `ref`에 고정한 커밋으로 받아 실행한다. 리뷰 기준과 `CLAUDE.md`는 이 저장소 main의 것을 읽는다.
-     - 스크립트를 올리려면 `ref`를 백엔드 main의 새 커밋(전체 SHA)으로 바꾼다. 바꾸기 전에 그 커밋의 `scripts/ci`를 임시 폴더에 풀어 이 저장소에서 dry-run하고, 요청이 만들어지는지 본다. dry-run은 요청을 파일로 쓰기만 하고 보내지 않는다.
+     - 스크립트를 올리려면 `ref`를 백엔드 main의 새 커밋(전체 SHA)으로 바꾼다. 바꾸기 전에 그 커밋의 `scripts/ci`를 임시 폴더에 풀어 이 저장소에서 dry-run하고, 요청이 만들어지는지 본다. dry-run은 요청을 파일로 쓰기만 하고 보내지 않는다. `env -u GITHUB_TOKEN`으로 토큰을 빼고 실행한다. 토큰이 있으면 스크립트가 `--pr`에 적은 번호의 실제 PR 제목과 본문을 조회해 요청에 넣는다.
 
        ```
        git -C <백엔드 저장소> archive <새 커밋> scripts/ci | tar -x -C <임시 폴더>
-       python3 -B <임시 폴더>/scripts/ci/claude_review.py --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)" \
+       env -u GITHUB_TOKEN python3 -B <임시 폴더>/scripts/ci/claude_review.py --base "$(git rev-parse origin/main)" --head "$(git rev-parse HEAD)" \
          --criteria "$(git rev-parse HEAD)" --pr 1 --repository eeoos/airbob-front --dry-run <임시 파일>
        ```
 
@@ -145,6 +145,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
      ```
 
      잡 이름, 단계 이름, 시각만 떼고 줄의 나머지는 그대로 둔다. 본문 안의 탭도 보존된다. 본문은 마커부터 **마지막** `::***::` 줄 앞까지다. 리뷰가 이 표식을 인용할 수 있으니 처음 나온 표식에서 자르지 않는다. 그 뒤에 남은 줄은 게시 오류 같은 스크립트 출력이다.
+     - 추출 결과가 비었거나 토큰 수가 필요하면, `sed`를 뺀 같은 명령으로 그 단계의 전체 로그를 읽는다. 토큰 수는 마커 앞에 찍히고, 응답 처리 실패는 마커 없이 남는다.
      - 같은 실행 ID의 PR 댓글은 꼬리말(`<sub>리뷰한 커밋`…)을 빼면, 로그 본문에서 마지막 `::***::` 줄을 뺀 것과 같아야 한다. 댓글이 길어 잘렸으면 잘림 안내 앞까지만 같다. 그 밖에 다르면 댓글은 쓰지 않고 사용자에게 알린다.
      - 본문이 있는데 댓글이 없으면, 로그의 본문으로 검증을 이어가고 "댓글 게시 실패"를 따로 기록한다.
    - 본문이 "Claude 리뷰를 하지 않았습니다"로 시작하면 크기 한도로 건너뛴 것이다. "생략(크기 한도)"으로 기록하고 지표(정확도, 2단계 추가 발견, 비용)에서 뺀다.
