@@ -8,13 +8,14 @@ on:
     # claude-review 라벨 추가만 리뷰 요청(첫 리뷰 포함, 작성자가 PR을 만들 때 붙임). 다시 리뷰하려면 뗐다가
     # 다시 붙임. 열기, 다시 열기, 준비 완료 전환, push는 요청이 아님
     types: [labeled]
-    # 문서만 바뀐 변경은 리뷰 제외. 에이전트 규칙(CLAUDE.md, .claude/)과 리뷰 기준은 문서가 아니므로 뒤
+    # 문서만 바뀐 변경은 리뷰 제외. 에이전트 규칙(CLAUDE.md, AGENTS.md, .claude/)과 리뷰 기준은 문서가 아니므로 뒤
     # 패턴으로 다시 포함
     paths:
       - "**"
       - "!docs/**"
       - "!**/*.md"
       - "CLAUDE.md"
+      - "AGENTS.md"
       - ".claude/**"
       - "docs/development/code-review.md"
 
