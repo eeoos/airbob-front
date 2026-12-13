@@ -2,7 +2,7 @@
 
 이 저장소는 AI 코딩 도구 두 가지(Claude Code, Codex CLI)에 같은 제한과 자동 검사를 건다. 두 도구는 설정 파일을 따로 읽으므로 같은 규칙이 두 곳에 있다. 이 문서는 어떤 규칙이 어느 파일에 있는지 적는다. 값은 각 파일이 기준이다.
 
-작업 규칙은 `CLAUDE.md`에만 적는다. Codex가 읽는 `AGENTS.md`는 `CLAUDE.md`와 `.claude/skills/`를 가리키기만 한다.
+작업 규칙은 `CLAUDE.md`에만 적는다. Codex가 읽는 `AGENTS.md`는 `CLAUDE.md`와 `.agents/skills/`를 가리키기만 한다.
 
 훅은 `jq`와 Codex CLI(`codex`)가 설치돼 있어야 돈다.
 
@@ -17,8 +17,11 @@
 | 미리 허용한 주소는 GitHub(`github.com`, `api.github.com`)과 npm 레지스트리 | `settings.json`의 `sandbox.network`                                                                       | `config.toml`의 `airbob-front` 프로필          |
 | 파일을 고치면 그 파일에 ESLint 실행                                        | `settings.json`의 `hooks.PostToolUse`, `hooks/post-edit.sh`                                               | `hooks.json`, `hooks/post-edit.sh`             |
 | 파일을 고친 세션은 끝내기 전에 `npm test` 실행                             | `settings.json`의 `hooks.Stop`, `hooks/pre-stop.sh`                                                       | `hooks.json`, `hooks/pre-stop.sh`              |
+| PR 절차 스킬(`pr-ai-review`, `pr-description`)                             | `skills/`                                                                                                 | `.codex/` 밖의 `.agents/skills/`               |
 
 Codex 프로필은 두 개다. `airbob-front`가 기본이다. `airbob-front-readonly`는 쓰기와 네트워크까지 막은 리뷰용이고 `pr-ai-review` 스킬이 쓴다.
+
+Codex 프로필은 `.agents/`에 쓰지 못한다. `.codex/`처럼 Codex가 기본으로 막는 폴더다.
 
 ## 저장소 밖의 파일
 
@@ -38,6 +41,7 @@ Codex 프로필은 두 개다. `airbob-front`가 기본이다. `airbob-front-rea
 - **목록 밖 주소.** Codex는 허용 목록에 없는 주소를 막는다. Claude Code는 거부 목록(`deniedDomains`)에 적은 주소만 저장소 설정으로 막는다. 허용 목록에도 거부 목록에도 없는 주소는 권한 모드에 따라 사용자에게 묻거나, 묻지 않고 연결한다. 이런 주소까지 막으려면 `~/.claude/settings.json`에 `sandbox.network.strictAllowlist: true`를 둔다. 이 값은 저장소 파일로는 켤 수 없다.
 - **Codex의 주소 제한.** 실험 기능 `network_proxy`가 켜져 있어야 동작한다. 꺼지면 네트워크가 전부 열린다.
 - **Codex의 `-s`(`--sandbox`) 옵션.** 이 옵션을 주면 프로필 전체가 무시돼 읽기 금지가 풀린다. 프로필은 `-c default_permissions="<이름>"`으로 고른다.
+- **스킬 본문 길이.** Codex는 `$이름`으로 부른 스킬의 `SKILL.md`를 앞 8,000바이트만 넣고, 잘렸다고 알리지 않는다. 그래서 이보다 긴 `.agents/skills/pr-ai-review/SKILL.md`는 첫머리에 파일을 끝까지 읽으라고 적었다. Codex용 스킬을 늘리거나 고칠 때 크기를 확인한다.
 - **Codex 훅 승인.** Codex는 사용자가 승인하지 않은 훅을 실행하지 않는다. Codex 안에서 `/hooks`로 승인한다.
   - 승인은 `hooks.json`의 절대 경로와 훅 선언(이벤트, matcher, 명령)에 묶인다. 다른 폴더(worktree 포함)에서 열거나 선언을 바꾸면 다시 승인해야 한다.
   - `hooks/*.sh`의 내용은 승인 대상이 아니다. 스크립트를 바꿔도 다시 묻지 않으므로 리뷰에서 확인한다.
