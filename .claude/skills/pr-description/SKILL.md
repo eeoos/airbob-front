@@ -7,6 +7,8 @@ description: PR 제목과 본문 형식. PR을 만들거나 PR 본문을 고칠 
 
 형식의 원본은 `.github/pull_request_template.md`다. 웹에서 PR을 만들면 GitHub이 이 파일로 본문을 채운다. 하지만 `gh pr create`에 본문을 넘기면 이 파일은 쓰이지 않으므로, 이 스킬로 같은 형식을 맞춘다.
 
+이 파일은 Claude Code용이다. 같은 절차의 Codex용이 `.agents/skills/pr-description/SKILL.md`에 있다. 규칙을 바꾸면 둘 다 고친다.
+
 ## 제목
 
 PR 제목은 커밋 제목과 같은 형식으로 쓴다. 이 규칙은 커밋 제목에도 그대로 적용한다.
