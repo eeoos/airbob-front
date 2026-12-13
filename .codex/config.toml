@@ -62,6 +62,11 @@ extends = "airbob-front-readonly"
 ".git" = "write"
 ".git/hooks" = "read"
 ".git/config" = "read"
+# Claude Code runs its hooks outside its sandbox, so nothing running under this
+# profile may change the hook scripts or the settings that declare them.
+".claude/hooks" = "read"
+".claude/settings.json" = "read"
+".claude/settings.local.json" = "read"
 
 [permissions.airbob-front.network]
 enabled = true

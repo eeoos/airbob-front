@@ -6,7 +6,8 @@
       "Read(secrets/**)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)"
-    ]
+    ],
+    "ask": ["Edit(.codex/**)"]
   },
   "hooks": {
     "PostToolUse": [
@@ -35,6 +36,7 @@
     "enabled": true,
     "filesystem": {
       "allowWrite": ["/tmp"],
+      "denyWrite": [".codex"],
       "denyRead": ["~/.ssh", "~/.aws"],
       "allowRead": [".env.example"]
     },
