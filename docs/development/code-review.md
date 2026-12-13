@@ -1,6 +1,6 @@
 # AI 코드 리뷰 기준
 
-airbob-front의 변경은 대부분 AI 코딩 에이전트(Claude Code)가 작성한다. 이 기준은 그 변경을 리뷰하는 다른 AI가 따른다.
+airbob-front의 변경은 대부분 AI 코딩 에이전트(Claude Code 또는 Codex)가 작성한다. 이 기준은 그 변경을 리뷰하는 AI가 따른다.
 리뷰 방식과 판정 기록은 [AI 리뷰 기록](ai-review-log.md)에 있다.
 
 ## 무엇을 보나

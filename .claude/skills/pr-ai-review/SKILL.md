@@ -9,6 +9,8 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
 
 **역할:** 리뷰어(Codex, Claude 리뷰)는 읽기 전용으로 지적만 한다. 아래의 검증, 판정, 수정, 기록은 모두 작성자, 곧 이 스킬을 실행하는 Claude Code 세션이 한다. 단 판정은 고치기 전에 사용자에게 보여 확인받는다(A.3).
 
+이 파일은 Claude Code용이다. 같은 절차의 Codex용이 `.agents/skills/pr-ai-review/SKILL.md`에 있다. 규칙을 바꾸면 둘 다 고친다.
+
 이 절차는 백엔드 저장소(`eeoos/airbob`)의 같은 이름 스킬에서 옮겼다. Claude 리뷰 스크립트는 복사하지 않고 백엔드 저장소의 것을 고정한 커밋으로 받아 쓴다(B.1).
 
 ## A. PR 전: Codex 리뷰
@@ -16,7 +18,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
 1. **범위를 정한다.**
    - base는 PR이 향할 브랜치다. 보통 `origin/main`이다. 이전 PR 브랜치 위에 쌓았으면 그 브랜치다.
    - `git diff --stat <base>...HEAD`로 확인한다.
-   - 문서(`docs/`, `*.md`)만 바뀌었으면 건너뛰고, PR 본문에 "문서만 바뀌어 생략"이라고 쓴다. 단 에이전트 규칙(`CLAUDE.md`, `AGENTS.md`, `.claude/`)과 리뷰 기준(`docs/development/code-review.md`)은 문서로 보지 않는다.
+   - 문서(`docs/`, `*.md`)만 바뀌었으면 건너뛰고, PR 본문에 "문서만 바뀌어 생략"이라고 쓴다. 단 에이전트 규칙(`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`)과 리뷰 기준(`docs/development/code-review.md`)은 문서로 보지 않는다.
 2. **Codex를 실행한다.**
    - Claude 샌드박스 밖에서 실행한다(`dangerouslyDisableSandbox`). 네트워크와 `~/.codex`가 필요하다.
    - 몇 분 걸리므로 백그라운드로 돌리고, 시작과 끝 시각을 적는다.
