@@ -362,8 +362,8 @@ describe("AccommodationEditController", () => {
       expect(props.api.update).not.toHaveBeenCalled();
       expect(props.onNavigateToHostProfile).not.toHaveBeenCalled();
 
-      act(() => currentScreen().actions.onClearError());
       act(() => currentScreen().actions.onFieldChange("basePrice", "130000"));
+      expect(currentScreen().state.error).toBeNull();
       act(() => currentScreen().actions.onSaveAndExit());
       await waitFor(() =>
         expect(props.onNavigateToHostProfile).toHaveBeenCalledTimes(1),
@@ -375,6 +375,47 @@ describe("AccommodationEditController", () => {
       );
     },
   );
+
+  it("shows a later save failure instead of the base price notice the host already acted on", async () => {
+    const props = createProps();
+    props.api.update.mockRejectedValueOnce(validationError());
+    await renderReadyController(props);
+
+    act(() => currentScreen().actions.onFieldChange("basePrice", "4999"));
+    act(() => currentScreen().actions.onSaveAndExit());
+    expect(currentScreen().state.error).toBe(
+      "기본 가격은 5,000원 이상의 정수로 입력해 주세요.",
+    );
+
+    act(() => currentScreen().actions.onFieldChange("basePrice", "5000"));
+    act(() => currentScreen().actions.onSaveAndExit());
+
+    await waitFor(() =>
+      expect(currentScreen().state.error).toBe(
+        "입력한 숙소 정보를 확인해 주세요.",
+      ),
+    );
+    expect(props.onNavigateToHostProfile).not.toHaveBeenCalled();
+  });
+
+  it("keeps an unrelated notice when the base price is edited", async () => {
+    const props = createProps();
+    await renderReadyController(props);
+
+    const oversized = new File(["image"], "big.png", { type: "image/png" });
+    Object.defineProperty(oversized, "size", { value: 11 * 1024 * 1024 });
+    act(() =>
+      currentScreen().actions.onImageSelect({
+        target: { files: [oversized], value: "big.png" },
+      } as never),
+    );
+    const imageNotice = currentScreen().state.error;
+    expect(imageNotice).not.toBeNull();
+
+    act(() => currentScreen().actions.onFieldChange("basePrice", "130000"));
+
+    expect(currentScreen().state.error).toBe(imageNotice);
+  });
 
   it("does not save an unsavable base price when a later step advances", async () => {
     const props = createProps();

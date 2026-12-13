@@ -555,6 +555,12 @@ export function AccommodationEditController({
     },
     onFieldChange: (field, value) => {
       if (!prepareDraftEdit()) return;
+      if (field === "basePrice") {
+        // The notice describes the price that was just replaced; keeping it would hide a later error.
+        setLocalError((current) =>
+          current === UNSAVABLE_BASE_PRICE_MESSAGE ? null : current,
+        );
+      }
       draft.changeField(field, value);
     },
     onOccupancyChange: (field, value) => {
