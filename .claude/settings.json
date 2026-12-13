@@ -1,6 +1,12 @@
 {
   "permissions": {
-    "deny": ["Read(.env)", "Read(.env.*)", "Read(secrets/**)"]
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(secrets/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)"
+    ]
   },
   "hooks": {
     "PostToolUse": [
@@ -37,7 +43,7 @@
       "allowRead": [".env.example"]
     },
     "network": {
-      "allowedDomains": ["github.com", "registry.npmjs.org"],
+      "allowedDomains": ["github.com", "api.github.com", "registry.npmjs.org"],
       "deniedDomains": [
         "repo.maven.apache.org",
         "plugins.gradle.org",
