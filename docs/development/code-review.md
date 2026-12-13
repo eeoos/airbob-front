@@ -17,7 +17,7 @@ airbob-front의 변경은 대부분 AI 코딩 에이전트(Claude Code)가 작�
 
 ## 지적하지 않는 것
 
-- CI가 이미 강제하는 것: `npm run verify`가 잡는 것. CI(`.github/workflows/frontend.yml`)가 같은 검사를 실행한다. 타입 검사, ESLint(경고 0), Prettier, Stylelint, 의존 규칙(dependency-cruiser), 죽은 코드(Knip), 아키텍처 규칙 테스트(`tests/architecture`), 첫 화면 번들 예산, Vitest와 전역 커버리지 기준, Playwright 특성화 테스트와 시각 스냅샷, 운영 의존성 `npm audit`
+- CI가 이미 강제하는 것: `npm run verify`가 잡는 것. CI(`.github/workflows/frontend.yml`)가 같은 검사를 실행한다. 타입 검사, ESLint(경고 0), Prettier, Stylelint, 의존 규칙(dependency-cruiser), 죽은 코드(Knip), 아키텍처 규칙 테스트(`tests/architecture`), 첫 화면 번들 예산, Vitest와 전역 커버리지 기준, Playwright 특성화 테스트와 시각 스냅샷, 운영 의존성의 high 이상 `npm audit` 취약점
 - 비현실적인 전제가 있어야 일어나는 경로
   - 백엔드가 계약과 다른 응답을 보내는 경우(예: 항상 404로 오는 오류 코드가 다른 상태로 옴). 프런트의 타입이나 처리가 실제 계약과 다른 것은 지적한다
   - CI 러너의 비정상 동작(예: 러너가 제공한 파일에 쓰지 못함)

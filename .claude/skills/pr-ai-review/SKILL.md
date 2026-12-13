@@ -23,7 +23,9 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
 
    ```
    mkdir -p .cache/review
-   codex exec -s read-only --ephemeral -c service_tier="priority" -o .cache/review/codex-<head 8자리>.md "<지시문>" < /dev/null
+   codex exec -s read-only --ephemeral -c service_tier="priority" -o .cache/review/codex-<head 8자리>.md - <<'PROMPT'
+   <지시문>
+   PROMPT
    ```
 
    지시문:
@@ -35,7 +37,8 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - 출력은 `.cache/review/`에 둔다. `.gitignore`가 무시하는 폴더다. `build/`는 `npm run build`가 비우므로 쓰지 않는다.
    - `-c service_tier="priority"`는 Fast 등급이다(사용자 결정). 빠른 대신 사용량이 더 든다. 재리뷰와 넘김·오탐 근거 확인(A.4)에도 붙인다.
    - `codex exec review --commit`은 지시문과 함께 쓸 수 없다. 그래서 일반 `exec`를 쓴다.
-   - `< /dev/null`로 입력을 닫는다. 백그라운드에서 입력이 열려 있으면 `Reading additional input from stdin...`에서 멈춘다.
+   - 지시문은 인용한 heredoc(`<<'PROMPT'`)으로 표준 입력에 넘긴다. `codex exec`는 지시문 자리의 `-`를 보고 표준 입력에서 읽는다. 큰따옴표 인자로 넘기면 셸이 지시문의 백틱을 명령으로 실행해, 범위 표기가 사라지고 `git log`와 `git diff` 출력이 지시문에 들어간다.
+   - heredoc이 끝나면 입력도 닫힌다. 입력이 열려 있으면 백그라운드에서 `Reading additional input from stdin...`에서 멈춘다.
    - 모델과 추론 수준은 `~/.codex/config.toml`을 따른다. 기록할 때 실제 값을 적는다.
 3. **작성자가 지적마다 검증하고 판정한다.**
    - 코드를 읽고, 가능하면 테스트나 메모리 입력으로 재현한다.
