@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createSessionQueryMeta } from "../../../platform/query/sessionScope";
+import { restartOnRejectedCursor } from "../../../platform/query/restartOnRejectedCursor";
 import type { AuthenticatedSessionScope } from "../../../platform/session/sessionScope";
 import { reservationReadApi as defaultReservationReadApi } from "../api/reservationReadApi";
 import type {
@@ -41,29 +42,31 @@ const createReservationListQueryOptions = <
     filterType,
     size: pageSize,
   }),
-  queryFn: ({
-    pageParam,
-    signal,
-  }: {
-    readonly pageParam: string | undefined;
-    readonly signal: AbortSignal;
-  }) => {
-    if (scope === null) {
-      throw new TypeError(
-        "An authenticated session is required for a reservation list query.",
-      );
-    }
+  queryFn: restartOnRejectedCursor(
+    ({
+      pageParam,
+      signal,
+    }: {
+      readonly pageParam: string | undefined;
+      readonly signal: AbortSignal;
+    }) => {
+      if (scope === null) {
+        throw new TypeError(
+          "An authenticated session is required for a reservation list query.",
+        );
+      }
 
-    return api.getList(
-      audience,
-      {
-        ...(pageParam === undefined ? {} : { cursor: pageParam }),
-        filterType,
-        size: pageSize,
-      },
-      { signal },
-    );
-  },
+      return api.getList(
+        audience,
+        {
+          ...(pageParam === undefined ? {} : { cursor: pageParam }),
+          filterType,
+          size: pageSize,
+        },
+        { signal },
+      );
+    },
+  ),
   enabled: enabled && scope !== null,
   initialPageParam: undefined as string | undefined,
   getNextPageParam: (lastPage: ReservationListPage<TAudience>) =>

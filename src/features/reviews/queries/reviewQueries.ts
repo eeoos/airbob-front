@@ -4,6 +4,7 @@ import {
   createSessionQueryMeta,
   type SessionQueryScope,
 } from "../../../platform/query/sessionScope";
+import { restartOnRejectedCursor } from "../../../platform/query/restartOnRejectedCursor";
 import { reviewApi as defaultReviewApi } from "../api/reviewApi";
 import type { ReviewPage } from "../model";
 import type { ReviewReadApiPort } from "../ports/reviewApiPort";
@@ -43,27 +44,29 @@ const createAccommodationReviewsQueryOptions = (
     REVIEW_LIST_SORT_TYPE,
     REVIEW_PAGE_SIZE,
   ),
-  queryFn: ({
-    pageParam,
-    signal,
-  }: {
-    readonly pageParam: string | null;
-    readonly signal: AbortSignal;
-  }) => {
-    if (accommodationId === null) {
-      throw new TypeError("accommodationId is required for a review query.");
-    }
+  queryFn: restartOnRejectedCursor(
+    ({
+      pageParam,
+      signal,
+    }: {
+      readonly pageParam: string | null;
+      readonly signal: AbortSignal;
+    }) => {
+      if (accommodationId === null) {
+        throw new TypeError("accommodationId is required for a review query.");
+      }
 
-    return api.getReviews(
-      accommodationId,
-      {
-        ...(pageParam ? { cursor: pageParam } : {}),
-        size: REVIEW_PAGE_SIZE,
-        sortType: REVIEW_LIST_SORT_TYPE,
-      },
-      { signal },
-    );
-  },
+      return api.getReviews(
+        accommodationId,
+        {
+          ...(pageParam ? { cursor: pageParam } : {}),
+          size: REVIEW_PAGE_SIZE,
+          sortType: REVIEW_LIST_SORT_TYPE,
+        },
+        { signal },
+      );
+    },
+  ),
   initialPageParam: null as string | null,
   getNextPageParam: getNextReviewCursor,
   enabled: enabled && accommodationId !== null,
