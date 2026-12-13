@@ -2,7 +2,7 @@
 
 이 저장소는 AI 코딩 도구 두 가지(Claude Code, Codex CLI)에 같은 제한과 자동 검사를 건다. 두 도구는 설정 파일을 따로 읽으므로 같은 규칙이 두 곳에 있다. 이 문서는 어떤 규칙이 어느 파일에 있는지 적는다. 값은 각 파일이 기준이다.
 
-작업 규칙은 `CLAUDE.md`에만 적는다. Codex가 읽는 `AGENTS.md`는 `CLAUDE.md`와 `.agents/skills/`를 가리키기만 한다.
+공통 작업 규칙의 원본은 `CLAUDE.md`다. `AGENTS.md`는 Codex용 핵심 규칙과 검증 명령, 행동 지침을 담고 작업별 문서와 `.agents/skills/`를 안내한다. 두 파일에 함께 적힌 규칙은 변경할 때 양쪽에 반영한다.
 
 훅은 `jq`와 Codex CLI(`codex`)가 설치돼 있어야 돈다.
 
