@@ -43,13 +43,19 @@ Codex 프로필은 두 개다. `airbob-front`가 기본이다. `airbob-front-rea
   - `hooks/*.sh`의 내용은 승인 대상이 아니다. 스크립트를 바꿔도 다시 묻지 않으므로 리뷰에서 확인한다.
 - **훅과 샌드박스.** 두 도구 모두 훅은 샌드박스 밖에서 돈다. 그래서 두 가지를 해 두었다.
   - 훅이 돌리는 ESLint 설정과 테스트는 에이전트가 고칠 수 있는 코드다. 훅 스크립트는 이 검사를 `codex sandbox -P airbob-front`로 감싸 Codex 프로필의 제한 안에서 돌린다. Claude Code의 훅도 같은 방법을 쓴다.
-  - 훅 스크립트와 훅 선언은 에이전트가 마음대로 고치지 못한다. Codex 프로필은 `.claude/hooks`, `.claude/settings.json`, `.claude/settings.local.json`을 읽기 전용으로 두고, `.codex/`는 Codex가 기본으로 막는다. Claude Code는 `.codex/`를 고칠 때마다 사용자에게 묻고, 샌드박스 안의 명령으로는 쓰지 못한다. `.claude/`는 Claude Code가 보호 경로로 다뤄 고치기 전에 묻는다(권한 우회 모드에서는 묻지 않는다).
+  - 훅 스크립트와 훅 선언은 에이전트가 마음대로 고치지 못한다.
+    - Codex 프로필은 `.claude/hooks`, `.claude/settings.json`, `.claude/settings.local.json`, `.claude/worktrees`를 읽기 전용으로 둔다. `.codex/`는 Codex가 기본으로 막는다.
+    - Claude Code가 편집 도구(Edit, Write)로 `.codex/`를 고치려 하면 사용자에게 묻는다(`permissions.ask`). 샌드박스 안의 명령은 `.codex/`에 쓰지 못한다(`sandbox.filesystem.denyWrite`).
+    - Claude Code가 샌드박스 밖에서 돌리는 명령은 이 제한을 받지 않는다. 그런 명령은 실행 전에 권한 확인을 거친다. 확인은 사용자가 하고, auto 모드에서는 분류기가 한다.
+    - `.claude/`는 Claude Code가 보호 경로로 다룬다. 고치려 하면 기본 모드에서는 사용자에게 묻고, auto 모드에서는 분류기가 판단하고, 권한 우회 모드에서는 묻지 않는다.
 - **Stop 훅이 막는 횟수.** Claude Code는 스스로 횟수를 제한한다. Codex는 제한이 없어 `pre-stop.sh`가 세 번 실패하면 더 막지 않고 경고를 낸다.
 
 ## worktree에서
 
 - Claude Code 세션이 도중에 worktree로 들어가도 `CLAUDE_PROJECT_DIR`은 처음 폴더 그대로다. 그래서 편집 훅은 고친 파일이 속한 체크아웃을, Stop 훅은 세션이 지금 있는 폴더의 체크아웃을 검사한다.
 - Codex 훅은 세션을 시작한 체크아웃만 검사한다. 그 안에 든 다른 worktree의 파일을 고쳐도 시작한 체크아웃의 파일로 다룬다.
+- 쓰기 제한은 각 도구가 실행된 폴더 기준이다. Codex 프로필은 `.claude/worktrees`를 읽기 전용으로 둬서, 상위 폴더에서 연 세션이 그 안의 worktree를 고치지 못한다. worktree의 파일은 그 worktree에서 연 세션으로 고친다.
+- Claude Code의 `sandbox.filesystem.denyWrite`는 상위 폴더 안에 든 worktree의 `.codex/`에는 걸리지 않는다. worktree 경로로 Codex 훅을 승인하기 전에는 그 worktree의 `.codex/hooks/*.sh`가 커밋된 것과 같은지 `git status`로 확인한다.
 - worktree마다 `npm ci`로 `node_modules`를 따로 설치한다. 없거나 다른 체크아웃으로 가는 링크면 샌드박스 안의 테스트가 임시 파일을 쓰지 못해 시작하지 못한다.
 - Codex는 연결된 worktree에서 커밋하지 못한다. 실제 Git 폴더가 작업 폴더 밖에 있어 프로필이 쓰기를 막는다.
 
