@@ -67,6 +67,9 @@ extends = "airbob-front-readonly"
 ".claude/hooks" = "read"
 ".claude/settings.json" = "read"
 ".claude/settings.local.json" = "read"
+# Worktrees nested under this checkout carry their own hook scripts and settings,
+# which the rules above do not reach. Work in a worktree by starting the session there.
+".claude/worktrees" = "read"
 
 [permissions.airbob-front.network]
 enabled = true
