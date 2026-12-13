@@ -1,0 +1,50 @@
+{
+  "permissions": {
+    "deny": ["Read(.env)", "Read(.env.*)", "Read(secrets/**)"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); [ -n \"$f\" ] || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && npx --no-install eslint --no-warn-ignored --max-warnings=0 \"$f\" 1>&2 || exit 2"
+          },
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/*) touch \"$(git -C \"$CLAUDE_PROJECT_DIR\" rev-parse --absolute-git-dir)/claude-test-pending\" ;; esac"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && m=\"$(git rev-parse --absolute-git-dir)/claude-test-pending\" && [ -e \"$m\" ] || exit 0; npm test 1>&2 || exit 2; rm -f \"$m\""
+          }
+        ]
+      }
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "filesystem": {
+      "allowWrite": ["/tmp"],
+      "denyRead": ["~/.ssh", "~/.aws"],
+      "allowRead": [".env.example"]
+    },
+    "network": {
+      "allowedDomains": ["github.com", "registry.npmjs.org"],
+      "deniedDomains": [
+        "repo.maven.apache.org",
+        "plugins.gradle.org",
+        "plugins-artifacts.gradle.org",
+        "services.gradle.org",
+        "downloads.gradle.org"
+      ]
+    }
+  }
+}
