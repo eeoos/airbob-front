@@ -18,9 +18,10 @@ Keep QA credentials, fixture identifiers, payment keys and transaction values ou
 
 ## Architecture and ownership
 
-- [Current architecture](./docs/architecture/current-frontend-architecture.md) takes precedence over historical plans. When production imports or ownership change, update it and the [ownership matrix](./docs/architecture/frontend-ownership-matrix.md) together.
+- [Current architecture](./docs/architecture/current-frontend-architecture.md) takes precedence over [historical plans](./CLAUDE.md#architecture). When production imports or ownership change, update it and the [ownership matrix](./docs/architecture/frontend-ownership-matrix.md) together.
 - Register new or renamed feature roots in [architecture-ratchet.json](./architecture-ratchet.json) in the same commit.
 - Import features through their [public interfaces](./docs/architecture/frontend-migration-rules.md#5-enforce-dependency-direction) in the app layer. Do not recreate [retired global directories](./CLAUDE.md#structure-rules).
+- For Knip failures, remove unused production code. Do not add ignores or artificial entry points to silence the check.
 - Keep one active writer per mutation. Route new callers through the existing owner.
 - When adding browser storage, URL fields, artifacts or public configuration, update the [browser data inventory](./docs/architecture/frontend-browser-data-inventory.md#change-rule).
 
@@ -39,15 +40,17 @@ Keep QA credentials, fixture identifiers, payment keys and transaction values ou
 ## Booking and payment
 
 - Open Toss only on explicit user action. Strip callback query parameters from browser history before rendering the authentication UI.
-- A lost response leaves the outcome unknown. Use the [booking workflow](./src/workflows/booking-payment/) to recover the original request. A checkout replay must preserve its body and idempotency key.
+- A lost response leaves the outcome unknown. Recover the original request through the [booking workflow](./src/workflows/booking-payment/) without starting a new checkout or confirmation.
+- When the user retries checkout, reuse the exact body and idempotency key. If the confirmation response was lost, a reload may resume that confirmation only with a matching saved flow and callback credential.
 - After a validated HTTP 202 confirmation response, use the [operation receipt](./docs/architecture/current-frontend-architecture.md#current-state-ownership) to poll for the outcome. Do not submit another confirmation.
 
 ## Codex skills
 
-Read the matching Codex skill in full for these tasks.
+Read the matching skill in full from `.agents/skills/`. The copies in `.claude/skills/` are for Claude Code only.
 
 - Commit subjects and PR titles or bodies — [pr-description](./.agents/skills/pr-description/SKILL.md).
 - Before pushing code and after opening a PR with the `claude-review` label — [pr-ai-review](./.agents/skills/pr-ai-review/SKILL.md). [Review scope](./CLAUDE.md#ai-code-review) includes changes to this file.
+- When editing `claude-review.yml`, follow the [review workflow restrictions](./CLAUDE.md#ai-code-review) on PR code execution, triggers and credentials.
 
 ## Behavioral guidelines
 

@@ -9,6 +9,7 @@ Airbob frontend (accommodation search, wishlist, booking/Toss payment, reviews, 
 ## Commands
 
 - Before pushing, run `npm run verify`; it is the same command CI runs.
+- [Production builds](./README.md#frontend-setup) require an HTTPS origin in `REACT_APP_API_URL`. The app appends `/api/v1`.
 - Use `test:ci` (no coverage) for a single file; `test:ci:no-cache` and `test:coverage` enforce global coverage thresholds and are meant for the full suite.
 - `test:local:*`, `verify:local:*`, `smoke:frontend*`, and `verify:live-integration` need a real local/live backend plus out-of-band fixtures and credentials. Do not invoke `playwright.local-integration.config.ts` directly; only the npm runners are supported. See `docs/qa/frontend-architecture-smoke.ko.md`.
 - The bundle size that `test:public-config-build` measures depends on the Node version: Node 26 measured about 200 gzip bytes less than Node 22, enough for a local pass to fail in CI when the budget is tight. Measure with a Node version CI uses before pushing a change to code loaded on first paint.
@@ -35,7 +36,9 @@ The URL (via codecs) is the durable authority for route view state (search filte
 
 Each mutable flow has exactly one workflow (under `src/workflows`) that may issue its network mutations; never add a second call site.
 
-Payment rules that are easy to break: Toss is opened only by an explicit user action (never automatically on reload); ambiguous network results are never turned into success/failure or retried as a second checkout/confirm; payment callback query params are scrubbed from history before auth renders.
+Open Toss only on explicit user action. Strip callback query parameters from browser history before rendering the authentication UI.
+
+Follow the [payment recovery rules](./docs/architecture/current-frontend-architecture.md#current-state-ownership) when a response is lost. The outcome remains unknown. Do not start a new checkout or confirmation. When the user retries checkout, reuse the exact body and idempotency key. If the confirmation response was lost, a reload may resume that confirmation only with a matching saved flow and callback credential. After a validated HTTP 202, poll using the operation receipt without resubmitting confirmation.
 
 ### Environment
 
@@ -49,6 +52,7 @@ Browser config is injected through exact `process.env.REACT_APP_*` defines in `v
 
 - Do not mix visual redesign with ownership/structure changes in one unit of work.
 - When the production import graph or an owner changes, update `docs/architecture/current-frontend-architecture.md` and `docs/architecture/frontend-ownership-matrix.md` in the same change.
+- Update the [browser data inventory](./docs/architecture/frontend-browser-data-inventory.md#change-rule) when adding browser storage, URL fields, artifacts or public configuration.
 - Never write QA credentials, fixture identifiers, payment keys, or transaction values into files, docs, or commits.
 
 ## Pull requests
