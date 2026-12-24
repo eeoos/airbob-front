@@ -37,4 +37,15 @@ export const createCouponApi = (
       signal: options?.signal,
     });
   },
+
+  async getIssueStatus(couponId, options) {
+    const { status } = await transport.request<{ status: unknown }>({
+      method: "GET",
+      path: `/coupons/${couponId}/issue`,
+      signal: options?.signal,
+    });
+    if (status !== "SAVED" && status !== "SAVING" && status !== "NOT_ISSUED")
+      throw new Error("Coupon issue status is invalid.");
+    return status;
+  },
 });

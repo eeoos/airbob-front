@@ -5,8 +5,8 @@ describe("AccommodationDetailScreen", () => {
   it("renders an announced loading skeleton and resource-error terminal", () => {
     const { rerender } = render(
       <AccommodationDetailScreen
-        errorMessage={null}
-        onClearError={vi.fn()}
+        toast={null}
+        onClearToast={vi.fn()}
         state={{ status: "loading" }}
       />,
     );
@@ -20,8 +20,8 @@ describe("AccommodationDetailScreen", () => {
 
     rerender(
       <AccommodationDetailScreen
-        errorMessage={null}
-        onClearError={vi.fn()}
+        toast={null}
+        onClearToast={vi.fn()}
         state={{
           status: "terminal-error",
           message: "숙소를 찾을 수 없습니다.",
@@ -41,8 +41,8 @@ describe("AccommodationDetailScreen", () => {
     const onRetry = vi.fn();
     const view = render(
       <AccommodationDetailScreen
-        errorMessage={null}
-        onClearError={vi.fn()}
+        toast={null}
+        onClearToast={vi.fn()}
         state={{
           status: "retryable-error",
           message: "네트워크 연결을 확인한 뒤 다시 시도해주세요.",
@@ -65,8 +65,8 @@ describe("AccommodationDetailScreen", () => {
 
     view.rerender(
       <AccommodationDetailScreen
-        errorMessage={null}
-        onClearError={vi.fn()}
+        toast={null}
+        onClearToast={vi.fn()}
         state={{ status: "loading" }}
       />,
     );

@@ -1,6 +1,7 @@
 import type { CouponCollectionWire } from "./contracts";
 import { createCouponApi, type CouponApiTransport } from "./couponApiFactory";
 import campaignsContract from "./__fixtures__/coupon-campaigns.json";
+import issueContract from "./__fixtures__/coupon-issue-status.json";
 import ownedContract from "./__fixtures__/member-coupons.json";
 
 const couponWire: CouponCollectionWire = {
@@ -76,8 +77,7 @@ describe("coupon API adapter", () => {
       [13, "UPCOMING"],
       [14, "USED"],
       [15, "EXPIRED"],
-      [16, "UNAVAILABLE"],
-      [17, "AVAILABLE"],
+      [16, "AVAILABLE"],
     ]);
     expect(coupons.every((coupon) => coupon.kind === "owned")).toBe(true);
     expect(request).toHaveBeenCalledWith({
@@ -117,6 +117,28 @@ describe("coupon API adapter", () => {
     });
     expect(request.mock.calls.at(0)?.at(0)).not.toHaveProperty("body");
     expect(request.mock.calls.at(0)?.at(0)).not.toHaveProperty("params");
+  });
+
+  it.each(Object.entries(issueContract))(
+    "reads %s from the issue GET without a request body",
+    async (status, response) => {
+      const request = vi.fn().mockResolvedValue(response);
+      const api = createCouponApi({ request, requestNullable: vi.fn() });
+      const signal = new AbortController().signal;
+
+      await expect(api.getIssueStatus(3, { signal })).resolves.toBe(status);
+      expect(request.mock.calls).toStrictEqual([
+        [{ method: "GET", path: "/coupons/3/issue", signal }],
+      ]);
+    },
+  );
+
+  it("rejects an unknown issue status", async () => {
+    const request = vi.fn().mockResolvedValue({ status: "UNKNOWN" });
+    const api = createCouponApi({ request, requestNullable: vi.fn() });
+    await expect(api.getIssueStatus(3)).rejects.toThrow(
+      "Coupon issue status is invalid.",
+    );
   });
 
   it("preserves the coupon-issue POST contract with no body", async () => {

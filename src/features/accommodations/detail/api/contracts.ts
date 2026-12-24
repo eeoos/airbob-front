@@ -99,8 +99,7 @@ export interface MemberCouponWire {
   readonly max_discount_amount: number | null;
   readonly usable_from: string;
   readonly usable_until: string;
-  readonly status:
-    "UPCOMING" | "AVAILABLE" | "UNAVAILABLE" | "USED" | "EXPIRED";
+  readonly status: "UPCOMING" | "AVAILABLE" | "USED" | "EXPIRED";
 }
 
 export interface MemberCouponCollectionWire {

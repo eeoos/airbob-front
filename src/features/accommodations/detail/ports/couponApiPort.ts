@@ -2,6 +2,7 @@ import type {
   AccommodationCouponCollection,
   AccommodationMemberCouponCollection,
   CouponApiRequestOptions,
+  CouponIssueStatus,
 } from "../model/coupon";
 
 export interface AccommodationCouponApiPort {
@@ -12,4 +13,8 @@ export interface AccommodationCouponApiPort {
     options?: CouponApiRequestOptions,
   ): Promise<AccommodationMemberCouponCollection>;
   issue(couponId: number, options?: CouponApiRequestOptions): Promise<void>;
+  getIssueStatus(
+    couponId: number,
+    options?: CouponApiRequestOptions,
+  ): Promise<CouponIssueStatus>;
 }

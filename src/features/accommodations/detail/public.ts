@@ -11,6 +11,8 @@ export type {
   AccommodationCoupon,
   AccommodationMemberCoupon,
   AccommodationMemberCouponCollection,
+  CouponIssueResult,
+  CouponIssueStatus,
 } from "./model/coupon";
 export {
   useAccommodationDetailReadQuery,

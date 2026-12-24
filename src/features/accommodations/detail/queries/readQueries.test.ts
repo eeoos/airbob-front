@@ -64,6 +64,7 @@ describe("accommodation read query contracts", () => {
   const couponApi: Mocked<AccommodationCouponApiPort> = {
     getCampaigns: vi.fn(),
     getMyCoupons: vi.fn(),
+    getIssueStatus: vi.fn(),
     issue: vi.fn(),
   };
 

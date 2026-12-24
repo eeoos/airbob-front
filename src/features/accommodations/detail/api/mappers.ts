@@ -193,11 +193,7 @@ export const toCouponCollection = (
 });
 
 const toMemberCoupon = (wire: MemberCouponWire): AccommodationMemberCoupon => {
-  if (
-    !["UPCOMING", "AVAILABLE", "UNAVAILABLE", "USED", "EXPIRED"].includes(
-      wire.status,
-    )
-  ) {
+  if (!["UPCOMING", "AVAILABLE", "USED", "EXPIRED"].includes(wire.status)) {
     throw new TypeError("Member coupon status is invalid.");
   }
   return {

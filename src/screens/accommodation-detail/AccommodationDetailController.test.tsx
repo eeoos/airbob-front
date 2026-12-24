@@ -13,6 +13,7 @@ const mockCouponsQuery = vi.fn();
 const mockMemberCouponsQuery = vi.fn();
 const mockReviewsQuery = vi.fn();
 const mockIssueCoupon = vi.fn();
+const mockIssueStatus = vi.fn();
 const mockStartReservation = vi.fn();
 const mockDisposeReservation = vi.fn();
 let capturedScreenProps: AccommodationDetailScreenProps | null = null;
@@ -22,6 +23,7 @@ vi.mock("../../features/accommodations/detail/public", async () => ({
     typeof import("../../features/accommodations/detail/public")
   >("../../features/accommodations/detail/public")),
   accommodationCouponApi: {
+    getIssueStatus: (...args: unknown[]) => mockIssueStatus(...args),
     issue: (...args: unknown[]) => mockIssueCoupon(...args),
   },
   useAccommodationDetailReadQuery: (...args: unknown[]) =>
@@ -274,6 +276,7 @@ describe("AccommodationDetailController", () => {
       isFetchingNextPage: false,
     });
     mockIssueCoupon.mockReset();
+    mockIssueStatus.mockReset().mockResolvedValue("SAVED");
     mockStartReservation.mockReset();
     mockStartReservation.mockResolvedValue({
       status: "quoted",
@@ -659,7 +662,12 @@ describe("AccommodationDetailController", () => {
     expect(getReadyView().authModal.isOpen).toBe(true);
   });
 
-  it("suppresses duplicate coupon writes and ignores a stale completion", async () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("suppresses duplicate coupon writes and keeps checking across a date change", async () => {
+    vi.useFakeTimers();
     let resolveIssue!: () => void;
     const pendingIssue = new Promise<void>((resolve) => {
       resolveIssue = resolve;
@@ -694,13 +702,109 @@ describe("AccommodationDetailController", () => {
         routeLease={{ isCurrent: () => true }}
       />,
     );
-    await waitFor(() => expect(getFirstCoupon().isIssuing).toBe(false));
+    expect(getFirstCoupon().isIssuing).toBe(true);
 
     await act(async () => {
       resolveIssue();
       await pendingIssue;
+      await vi.advanceTimersByTimeAsync(1000);
     });
+    expect(mockIssueStatus).toHaveBeenCalledTimes(1);
+    expect(getFirstCoupon().isIssuing).toBe(false);
     expect(getReadyView().bookingCard.couponState.selectedCoupon).toBeNull();
+  });
+
+  it("uses the changed stay price when the first issue check succeeds", async () => {
+    vi.useFakeTimers();
+    mockCouponsQuery.mockReturnValue({
+      data: { coupons: [{ ...coupon, minPaymentPrice: 150000 }] },
+    });
+    const props = createProps();
+    const view = render(<AccommodationDetailController {...props} />);
+    act(() => {
+      void getReadyView().bookingCard.couponActions.handleIssueCoupon(
+        getFirstCoupon(),
+      );
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    view.rerender(
+      <AccommodationDetailController
+        {...props}
+        bookingRouteState={{
+          ...props.bookingRouteState,
+          checkOut: "2026-07-21",
+        }}
+        routeLease={{ isCurrent: () => true }}
+      />,
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(getFirstCoupon()).toMatchObject({
+      actionLabel: "금액 조건 미달",
+      isActionEnabled: false,
+    });
+    expect(getReadyView().bookingCard.bookingState.payablePrice).toBe(100000);
+    expect(mockIssueStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the pending coupon visible during a list refresh", async () => {
+    vi.useFakeTimers();
+    const data = { coupons: [coupon] };
+    mockCouponsQuery.mockReturnValue({ data, isFetching: false });
+    const props = createProps();
+    const view = render(<AccommodationDetailController {...props} />);
+    act(() => {
+      void getReadyView().bookingCard.couponActions.handleIssueCoupon(
+        getFirstCoupon(),
+      );
+    });
+    mockCouponsQuery.mockReturnValue({ data, isFetching: true });
+    view.rerender(<AccommodationDetailController {...props} />);
+    expect(getReadyView().bookingCard.couponState.isLoadingCoupons).toBe(false);
+    expect(getFirstCoupon().actionLabel).toBe("처리 중");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(mockIssueStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks quotes until confirmation and replaces the error with the latest notice", async () => {
+    vi.useFakeTimers();
+    mockIssueStatus.mockResolvedValue("SAVING");
+    mockCouponsQuery.mockReturnValue({ data: { coupons: [coupon] } });
+    render(<AccommodationDetailController {...createProps()} />);
+    act(() => {
+      void getReadyView().bookingCard.couponActions.handleIssueCoupon(
+        getFirstCoupon(),
+      );
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2999);
+    });
+    expect(getFirstCoupon().actionLabel).toBe("처리 중");
+    act(() => getReadyView().bookingCard.bookingActions.onReserve());
+    expect(mockStartReservation).not.toHaveBeenCalled();
+    expect(capturedScreenProps?.toast).toEqual({
+      message: "쿠폰 확인이 끝난 뒤 예약을 진행해주세요.",
+      closeLabel: "오류 닫기",
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(getFirstCoupon()).toMatchObject({
+      actionLabel: "발급 완료",
+      isActionEnabled: false,
+    });
+    expect(capturedScreenProps?.toast).toEqual({
+      message: "쿠폰을 받았어요. 쿠폰함에 곧 표시됩니다",
+      closeLabel: "알림 닫기",
+    });
+    act(() => capturedScreenProps?.onClearToast());
+    expect(capturedScreenProps?.toast).toBeNull();
+    expect(mockStartReservation).not.toHaveBeenCalled();
   });
 
   it("clears reservation busy state when the exact route lease changes", async () => {
@@ -842,7 +946,7 @@ describe("AccommodationDetailController", () => {
     expect(fetchNextPage).not.toHaveBeenCalled();
     await act(async () => getReadyView().reviewModal.onLoadMore());
     await waitFor(() =>
-      expect(capturedScreenProps?.errorMessage).toBe(
+      expect(capturedScreenProps?.toast?.message).toBe(
         "요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.",
       ),
     );

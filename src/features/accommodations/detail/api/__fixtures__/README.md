@@ -1,14 +1,19 @@
 # Coupon response contracts
 
-The JSON files mirror the backend's `src/test/resources/contracts` fixtures.
-`CouponResponseJsonTest` verifies them against DTOs created from domain entities
-and serialized with the backend Jackson configuration. Keep the copies in both
+The JSON files mirror the backend's `core/core-api/src/test/resources/contracts` fixtures.
+`CouponResponseDtoJsonTest` verifies them against response DTOs serialized
+with the backend Jackson configuration. Keep the copies in both
 repositories in sync when changing the response contract.
 
-- `coupon-campaigns.json`: upcoming, open and sold-out campaigns, with separate
-  issuance and usage periods.
-- `member-coupons.json`: available, upcoming, used, expired and unavailable owned
-  coupons, including an available coupon from a sold-out or ended campaign.
+- `coupon-campaigns.json` covers upcoming, open and sold-out campaigns with
+  separate issuance and usage periods.
+- `member-coupons.json` covers available, upcoming, used and expired owned
+  coupons, including available coupons from sold-out and ended campaigns.
+- `coupon-issue-status.json` contains the three issue results `SAVED`, `SAVING`
+  and `NOT_ISSUED`.
+
+Both lists include `page_info`. The detail screen reads the first page and
+checks issuance separately before offering the saved coupon for application.
 
 Period strings are ISO 8601 instants with UTC `Z`. The adapter requires an explicit
 timezone (`Z` or an offset); timezone-less strings are invalid. The shared coupon
