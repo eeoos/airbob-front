@@ -12,7 +12,7 @@ Use Node 22.x (22.13.0 or later) or 24.x. Gzip size varies by Node version, so m
 - Static checks — `npm run typecheck`, `npm run lint:strict`, `npm run format:check`.
 - Architecture and browser checks — `npm run verify:architecture` and `npm run verify:browser`. The browser suite needs Playwright Chromium.
 - Before pushing — run `npm run verify` for the full CI suite, including a production build with test configuration and browser tests.
-- OpenSpec — run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`. In the agent sandbox they can exit 1 with no output from the repository root, where the CLI auto-loads the `.env*` files that agents may not read.
+- OpenSpec — run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`. Pass `..` to `init`: `(cd openspec && openspec init ..)`. In the agent sandbox they can exit 1 with no output from the repository root, where the CLI auto-loads the `.env*` files that agents may not read.
 
 CI excludes real backend, Toss sandbox and deployment checks. Use the [integration runbook](./docs/qa/frontend-architecture-smoke.ko.md) and its npm runners for those checks.
 Keep QA credentials, fixture identifiers, payment keys and transaction values out of files and commits.

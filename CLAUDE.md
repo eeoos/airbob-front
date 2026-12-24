@@ -13,7 +13,7 @@ Airbob frontend (accommodation search, wishlist, booking/Toss payment, reviews, 
 - Use `test:ci` (no coverage) for a single file; `test:ci:no-cache` and `test:coverage` enforce global coverage thresholds and are meant for the full suite.
 - `test:local:*`, `verify:local:*`, `smoke:frontend*`, and `verify:live-integration` need a real local/live backend plus out-of-band fixtures and credentials. Do not invoke `playwright.local-integration.config.ts` directly; only the npm runners are supported. See `docs/qa/frontend-architecture-smoke.ko.md`.
 - The bundle size that `test:public-config-build` measures depends on the Node version: Node 26 measured about 200 gzip bytes less than Node 22, enough for a local pass to fail in CI when the budget is tight. Measure with a Node version CI uses before pushing a change to code loaded on first paint.
-- Run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`. In the agent sandbox they exit 1 with no output from the repository root, where the CLI auto-loads the `.env*` files that agents may not read.
+- Run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`. Pass `..` to `init`: `(cd openspec && openspec init ..)`. In the agent sandbox they exit 1 with no output from the repository root, where the CLI auto-loads the `.env*` files that agents may not read.
 
 ## Architecture
 
