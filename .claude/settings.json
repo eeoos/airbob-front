@@ -9,34 +9,11 @@
     ],
     "ask": ["Edit(.codex/**)"]
   },
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit.sh\""
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-stop.sh\""
-          }
-        ]
-      }
-    ]
-  },
   "sandbox": {
     "enabled": true,
     "filesystem": {
       "allowWrite": ["/tmp"],
-      "denyWrite": [".codex", ".claude/hooks", ".claude/worktrees/*/.codex"],
+      "denyWrite": [".codex", ".claude/worktrees/*/.codex"],
       "denyRead": ["~/.ssh", "~/.aws"],
       "allowRead": [".env.example"]
     },

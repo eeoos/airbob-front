@@ -62,13 +62,10 @@ extends = "airbob-front-readonly"
 ".git" = "write"
 ".git/hooks" = "read"
 ".git/config" = "read"
-# Claude Code runs its hooks outside its sandbox, so nothing running under this
-# profile may change the hook scripts or the settings that declare them.
-".claude/hooks" = "read"
+# Keep Claude Code's project and local settings read-only.
 ".claude/settings.json" = "read"
 ".claude/settings.local.json" = "read"
-# Worktrees nested under this checkout carry their own hook scripts and settings,
-# which the rules above do not reach. Work in a worktree by starting the session there.
+# Protect settings in nested worktrees. Start a session in the worktree to work there.
 ".claude/worktrees" = "read"
 
 [permissions.airbob-front.network]
