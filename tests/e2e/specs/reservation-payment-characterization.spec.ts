@@ -2382,13 +2382,11 @@ test.describe("coupon issue confirmation", () => {
     await button.click();
     await lost;
     api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [] }));
-    await Promise.all([
-      page.waitForResponse(`**${memberPath}`),
-      page.evaluate(() => {
-        window.dispatchEvent(new Event("offline"));
-        window.dispatchEvent(new Event("online"));
-      }),
-    ]);
+    api.register("GET", memberPath, apiFailure(503, "S001", "Unavailable"));
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("offline"));
+      window.dispatchEvent(new Event("online"));
+    });
     await page.clock.runFor(500);
     expect(api.matching("GET", issuePath)).toHaveLength(0);
     await expect(
@@ -2399,6 +2397,7 @@ test.describe("coupon issue confirmation", () => {
       row(page).getByRole("button", { name: "적용하기" }),
     ).toBeEnabled();
     expect(api.matching("GET", "/api/v1/coupons")).toHaveLength(1);
+    expect(api.matching("GET", memberPath)).toHaveLength(1);
     expect(api.matching("GET", issuePath)).toHaveLength(1);
     expect(api.matching("POST", issuePath)).toHaveLength(1);
   });
