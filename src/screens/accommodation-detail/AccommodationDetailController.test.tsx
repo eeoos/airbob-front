@@ -914,6 +914,70 @@ describe("AccommodationDetailController", () => {
     expect(mockIssueStatus).toHaveBeenCalledTimes(1);
   });
 
+  it("preserves a review list error shown while waiting for SAVED", async () => {
+    vi.useFakeTimers();
+    mockDetailQuery.mockReturnValue({
+      data: {
+        ...accommodation,
+        reviewSummary: { totalCount: 1, averageRating: 5 },
+      },
+    });
+    mockCouponsQuery.mockReturnValue({ data: { coupons: [coupon] } });
+    const props = createProps();
+    const view = render(<AccommodationDetailController {...props} />);
+    act(() => {
+      void getReadyView().bookingCard.couponActions.handleIssueCoupon(
+        getFirstCoupon(),
+      );
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    mockReviewsQuery.mockReturnValue({
+      isError: true,
+      error: { kind: "network" },
+      errorUpdatedAt: 1,
+    });
+    view.rerender(<AccommodationDetailController {...props} />);
+    const reviewError = capturedScreenProps?.toast;
+    expect(reviewError?.message).toBe(
+      "네트워크 연결을 확인한 뒤 다시 시도해주세요.",
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(getFirstCoupon().actionLabel).toBe("적용하기");
+    expect(capturedScreenProps?.toast).toEqual(reviewError);
+  });
+
+  it("clears the reservation wait message when an owned coupon finishes applying", async () => {
+    vi.useFakeTimers();
+    const data = {
+      coupons: [{ ...coupon, kind: "owned", status: "AVAILABLE" }],
+    };
+    mockMemberCouponsQuery.mockReturnValue({
+      data,
+      refetch: () =>
+        new Promise((resolve) => setTimeout(() => resolve({ data }), 800)),
+    });
+    render(<AccommodationDetailController {...createProps()} />);
+    act(() => {
+      void getReadyView().bookingCard.couponActions.handleIssueCoupon(
+        getFirstCoupon(),
+      );
+    });
+    act(() => getReadyView().bookingCard.bookingActions.onReserve());
+    expect(capturedScreenProps?.toast?.message).toBe(
+      "쿠폰 확인이 끝난 뒤 예약을 진행해주세요.",
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(getFirstCoupon().actionLabel).toBe("적용 중");
+    expect(capturedScreenProps?.toast).toBeNull();
+    expect(mockStartReservation).not.toHaveBeenCalled();
+  });
+
   it("clears the reservation wait message as soon as the coupon is saved", async () => {
     vi.useFakeTimers();
     mockCouponsQuery.mockReturnValue({ data: { coupons: [coupon] } });

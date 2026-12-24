@@ -343,6 +343,14 @@ export function AccommodationDetailController({
     refreshCampaigns,
   });
 
+  useEffect(() => {
+    if (issuingCouponId === null) {
+      setToast((current) =>
+        current?.message === couponPendingMessage ? null : current,
+      );
+    }
+  }, [issuingCouponId]);
+
   const coupons = useMemo<readonly AccommodationCoupon[]>(
     () =>
       mergeAccommodationCoupons(

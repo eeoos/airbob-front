@@ -112,8 +112,7 @@ describe("useAccommodationCouponCommand", () => {
       expect(result.current.issueResults.get(31)).toBe("saved");
       expect(result.current.selectedCouponId).toBeNull();
       expect(result.current.issuingCouponId).toBeNull();
-      expect(options.onError).toHaveBeenCalledTimes(2);
-      expect(options.onError).toHaveBeenLastCalledWith(null);
+      expect(options.onError).toHaveBeenCalledExactlyOnceWith(null);
       expect(options.onNotice).not.toHaveBeenCalled();
       await act(async () => {
         await result.current.issueCoupon(campaign);
@@ -407,13 +406,33 @@ describe("useAccommodationCouponCommand", () => {
     expect(result.current.issuingCouponId).toBeNull();
   });
 
-  it("stops checks when the path changes before the old screen unmounts", async () => {
+  it("continues confirmation if the path is restored before the first check", async () => {
+    let samePath = true;
+    const options = createOptions({
+      isCurrentAccommodationPath: () => samePath,
+    });
+    const { result } = renderHook(() => useAccommodationCouponCommand(options));
+    act(() => {
+      void result.current.issueCoupon(campaign);
+    });
+    await advance(500);
+    samePath = false;
+    await advance(499);
+    samePath = true;
+    await advance(1);
+    expect(getIssueStatus).toHaveBeenCalledTimes(1);
+    expect(result.current.issueResults.get(31)).toBe("saved");
+    expect(refreshMyCoupons).not.toHaveBeenCalled();
+  });
+
+  it("refreshes owned coupons once and stays silent if the path changes before unmount", async () => {
     let samePath = true;
     const options = createOptions({
       isCurrentAccommodationPath: () => samePath,
       routeLease: { isCurrent: () => samePath },
     });
     getIssueStatus.mockResolvedValue("SAVING");
+    refreshMyCoupons.mockRejectedValueOnce(new Error("network"));
     const { result } = renderHook(() => useAccommodationCouponCommand(options));
     act(() => {
       void result.current.issueCoupon(campaign);
@@ -422,6 +441,7 @@ describe("useAccommodationCouponCommand", () => {
     samePath = false;
     await advance(5000);
     expect(getIssueStatus).not.toHaveBeenCalled();
+    expect(refreshMyCoupons).toHaveBeenCalledTimes(1);
     expect(options.onNotice).not.toHaveBeenCalled();
     expect(options.onError).toHaveBeenCalledExactlyOnceWith(null);
     expect(result.current.issueResults.size).toBe(0);

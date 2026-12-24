@@ -161,7 +161,11 @@ export const useAccommodationCouponCommand = ({
             signal,
             isCurrent,
           });
-          if (!outcome || !isCurrent()) return;
+          if (!outcome || !isCurrent()) {
+            if (!signal.aborted && session.isCurrentSession(capturedSession))
+              void refreshMyCoupons().catch(() => undefined);
+            return;
+          }
           if (outcome === "unresolved") {
             if (failureMessage) onError(failureMessage);
             else onNotice(couponIssuePendingMessage);
@@ -172,7 +176,6 @@ export const useAccommodationCouponCommand = ({
           );
           if (outcome === "received")
             onNotice("쿠폰을 받았어요. 쿠폰함에 곧 표시됩니다");
-          else onError(null);
           return;
         }
 
