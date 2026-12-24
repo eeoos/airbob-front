@@ -4,13 +4,8 @@
 
 ## Development and verification
 
-Use Node 22.x (22.13.0 or later) or 24.x. Gzip size varies by Node version, so measure initial bundle size with `npm run test:public-config-build` on a [CI version](./.github/workflows/frontend.yml) (22.13.0 or 24.0.0).
+Gzip size varies by Node version, so measure initial bundle size with `npm run test:public-config-build` on a [CI version](./.github/workflows/frontend.yml) (22.13.0 or 24.0.0).
 
-- Setup and development — `npm ci`, then `npm run dev`.
-- Production build — `npm run build`. Set `REACT_APP_API_URL` to an HTTPS origin without `/api/v1`. The app appends that path.
-- Focused tests — `npm run test:ci -- <test-file>`. Use `npm run test:ci:no-cache` for the full suite with global coverage thresholds.
-- Static checks — `npm run typecheck`, `npm run lint:strict`, `npm run format:check`.
-- Architecture and browser checks — `npm run verify:architecture` and `npm run verify:browser`. The browser suite needs Playwright Chromium.
 - Before pushing — run `npm run verify` for the full CI suite, including a production build with test configuration and browser tests.
 - OpenSpec — run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`. In the agent sandbox they can exit 1 with no output from the repository root, where the CLI auto-loads the `.env*` files that agents may not read. Pass `..` to `init` and run it outside the sandbox, which blocks writes to the skill folders: `(cd openspec && openspec init ..)`.
 
@@ -20,8 +15,6 @@ Keep QA credentials, fixture identifiers, payment keys and transaction values ou
 ## Architecture and ownership
 
 - [Current architecture](./docs/architecture/current-frontend-architecture.md) takes precedence over [historical plans](./CLAUDE.md#architecture). When production imports or ownership change, update it and the [ownership matrix](./docs/architecture/frontend-ownership-matrix.md) together.
-- Register new or renamed feature roots in [architecture-ratchet.json](./architecture-ratchet.json) in the same commit.
-- Import features through their [public interfaces](./docs/architecture/frontend-migration-rules.md#5-enforce-dependency-direction) in the app layer. Do not recreate [retired global directories](./CLAUDE.md#structure-rules).
 - For Knip failures, remove unused production code. Do not add ignores or artificial entry points to silence the check.
 - Keep one active writer per mutation. Route new callers through the existing owner.
 - When adding browser storage, URL fields, artifacts or public configuration, update the [browser data inventory](./docs/architecture/frontend-browser-data-inventory.md#change-rule).
@@ -30,13 +23,11 @@ Keep QA credentials, fixture identifiers, payment keys and transaction values ou
 
 - The backend owns `/api/v1` fields, cookies and server validation. Preserve credentialed requests and the `result` response format at the [HTTP boundary](./docs/architecture/current-frontend-architecture.md#api-boundary). Keep editor-specific validation local.
 - [SessionProvider](./CLAUDE.md#session-and-server-state) owns login, logout and session revocation. Each identity change gets a fresh QueryClient. Scope feature queries by `subject` and `epoch` to isolate cached data.
-- Add public `process.env.REACT_APP_*` variables to the [build allowlist](./scripts/architecture/validate-public-build-env.mjs). Keep Vite’s prefix-based `import.meta.env` exposure disabled.
 
 ## Routing and design
 
 - Derive committed search filters, profile tabs and wishlist views from [URL codecs](./CLAUDE.md#routing). Keep input drafts and open dialogs local. TanStack Query owns server data.
-- The app shell owns the single `<main>`. Use `PageContainer` for page width and gutters.
-- Use [Airbob semantic tokens](./DESIGN.md) for new UI. Preserve legacy coral tokens for routes awaiting redesign. Keep visual redesign separate from ownership changes.
+- Use [Airbob semantic tokens](./DESIGN.md) for new UI. The default `Button` variant, `DatePicker`, and the search cards and map still use legacy coral tokens; do not globally remap them. Keep visual redesign separate from ownership changes.
 
 ## Booking and payment
 
