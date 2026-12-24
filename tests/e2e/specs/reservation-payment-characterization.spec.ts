@@ -2301,6 +2301,117 @@ test.describe("coupon issue confirmation", () => {
     api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [open] }));
   });
 
+  const leaveBeforeFirstCheck = async (page: Page) => {
+    await page.goto(detailPath);
+    const button = row(page).getByRole("button", { name: "발급받기" });
+    await expect(button).toBeEnabled();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    const issued = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === issuePath,
+    );
+    await button.click();
+    expect((await issued).status()).toBe(201);
+    await page.clock.runFor(500);
+    await expect(
+      row(page).getByRole("button", { name: "처리 중" }),
+    ).toBeDisabled();
+    await page.getByRole("link", { name: "Airbob 홈으로 이동" }).click();
+    await expect(page).toHaveURL("/");
+  };
+
+  test("stops checking on navigation even while the home route is loading", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVING));
+    const releaseHome = deferred<void>();
+    let loadingHome = false;
+    await page.route("**/static/HomeRoute-*.js", async (route) => {
+      loadingHome = true;
+      await releaseHome.promise;
+      await route.fallback();
+    });
+    try {
+      await leaveBeforeFirstCheck(page);
+      await expect.poll(() => loadingHome).toBe(true);
+      await expect(row(page)).toBeVisible();
+      await page.clock.runFor(5000);
+      expect(api.matching("GET", issuePath)).toHaveLength(0);
+      await expect(page.getByRole("button", { name: "알림 닫기" })).toHaveCount(
+        0,
+      );
+    } finally {
+      releaseHome.resolve();
+      await page.clock.resume();
+    }
+    await expect(
+      page.getByRole("heading", {
+        name: "Airbob에서 특별한 숙소를 찾아보세요",
+      }),
+    ).toBeVisible();
+  });
+
+  test("a 401 at the first check ends the session without another check or coupon notice", async ({
+    api,
+    page,
+    session,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    api.register("GET", issuePath, () => {
+      session.clear();
+      return apiFailure(401, "M004", "Session expired");
+    });
+    await issue(page);
+    await expect.poll(() => api.matching("GET", issuePath).length).toBe(1);
+    await expect
+      .poll(() => api.matching("GET", "/api/v1/auth/me").length)
+      .toBeGreaterThan(1);
+    await expect(page.getByRole("button", { name: "프로필" })).toBeHidden();
+    await page.clock.runFor(3000);
+    expect(api.matching("GET", issuePath)).toHaveLength(1);
+    await expect(
+      page.getByText(/쿠폰을 받았어요|발급 결과를 확인하고 있습니다/),
+    ).toHaveCount(0);
+  });
+
+  test("returning after leaving before confirmation reloads the saved coupon", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    await leaveBeforeFirstCheck(page);
+    await page.clock.resume();
+    await expect(
+      page.getByRole("heading", {
+        name: "Airbob에서 특별한 숙소를 찾아보세요",
+      }),
+    ).toBeVisible();
+    expect(api.matching("GET", memberPath)).toHaveLength(1);
+    const owned = requireCouponContract(
+      memberCouponContract.infos,
+      (coupon) => coupon.status === "AVAILABLE",
+    );
+    api.register(
+      "GET",
+      memberPath,
+      apiSuccess({
+        infos: [{ ...owned, coupon_id: open.id, name: open.name }],
+      }),
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(detailPath);
+    await expect(row(page)).toContainText("보유 쿠폰");
+    await expect(
+      row(page).getByRole("button", { name: "적용하기" }),
+    ).toBeEnabled();
+    expect(api.matching("GET", memberPath)).toHaveLength(2);
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+  });
+
   for (const [response, status, label] of [
     ["201", "AVAILABLE", "적용 중"],
     ["CP003", "USED", "사용 완료"],

@@ -50,6 +50,7 @@ type Options = Parameters<typeof useAccommodationCouponCommand>[0];
 const createOptions = (overrides: Partial<Options> = {}): Options => ({
   accommodationId: 7,
   isAuthenticated: true,
+  isCurrentAccommodationPath: () => true,
   onError: vi.fn(),
   onNotice: vi.fn(),
   requestAuthentication: vi.fn(),
@@ -111,7 +112,8 @@ describe("useAccommodationCouponCommand", () => {
       expect(result.current.issueResults.get(31)).toBe("saved");
       expect(result.current.selectedCouponId).toBeNull();
       expect(result.current.issuingCouponId).toBeNull();
-      expect(options.onError).toHaveBeenCalledExactlyOnceWith(null);
+      expect(options.onError).toHaveBeenCalledTimes(2);
+      expect(options.onError).toHaveBeenLastCalledWith(null);
       expect(options.onNotice).not.toHaveBeenCalled();
       await act(async () => {
         await result.current.issueCoupon(campaign);
@@ -143,6 +145,32 @@ describe("useAccommodationCouponCommand", () => {
       expect(options.onError).toHaveBeenLastCalledWith(expect.any(String));
       expect(options.onNotice).not.toHaveBeenCalled();
       expect(result.current.issuingCouponId).toBeNull();
+    },
+  );
+
+  it.each(["SAVED", "SAVING"])(
+    "preserves a rejection after %s even if the owned refresh fails",
+    async (status) => {
+      getIssueStatus.mockResolvedValue(status);
+      const options = createOptions();
+      const { result } = renderHook(() =>
+        useAccommodationCouponCommand(options),
+      );
+      act(() => {
+        void result.current.issueCoupon(campaign);
+      });
+      await advance(3000);
+      expect(refreshMyCoupons).not.toHaveBeenCalled();
+      mockIssueCoupon.mockRejectedValueOnce({ code: "CP002" });
+      refreshMyCoupons.mockRejectedValueOnce(new Error("network"));
+      await act(async () => {
+        await result.current.issueCoupon({ ...campaign, id: 32 });
+      });
+      expect(refreshCampaigns).toHaveBeenCalledTimes(1);
+      expect(refreshMyCoupons).toHaveBeenCalledTimes(1);
+      expect(options.onError).toHaveBeenLastCalledWith(
+        "쿠폰이 모두 소진되었습니다.",
+      );
     },
   );
 
@@ -377,6 +405,26 @@ describe("useAccommodationCouponCommand", () => {
     });
     expect(result.current.selectedCouponId).toBeNull();
     expect(result.current.issuingCouponId).toBeNull();
+  });
+
+  it("stops checks when the path changes before the old screen unmounts", async () => {
+    let samePath = true;
+    const options = createOptions({
+      isCurrentAccommodationPath: () => samePath,
+      routeLease: { isCurrent: () => samePath },
+    });
+    getIssueStatus.mockResolvedValue("SAVING");
+    const { result } = renderHook(() => useAccommodationCouponCommand(options));
+    act(() => {
+      void result.current.issueCoupon(campaign);
+    });
+    await advance(500);
+    samePath = false;
+    await advance(5000);
+    expect(getIssueStatus).not.toHaveBeenCalled();
+    expect(options.onNotice).not.toHaveBeenCalled();
+    expect(options.onError).toHaveBeenCalledExactlyOnceWith(null);
+    expect(result.current.issueResults.size).toBe(0);
   });
 
   it.each(["leave", "logout", "change accommodation", "401"])(

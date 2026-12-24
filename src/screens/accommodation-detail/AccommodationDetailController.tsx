@@ -55,6 +55,7 @@ import { useRecentlyViewedRecording } from "./useRecentlyViewedRecording";
 import { useReservationCreateCommand } from "./useReservationCreateCommand";
 
 type DetailScope = AccommodationDetailQueryOptions["scope"];
+const couponPendingMessage = "쿠폰 확인이 끝난 뒤 예약을 진행해주세요.";
 
 interface AccommodationDetailBookingRouteState {
   readonly checkIn?: string;
@@ -100,6 +101,7 @@ export interface AccommodationDetailControllerProps {
   readonly bookingRouteState: AccommodationDetailBookingRouteState;
   readonly bookingWorkflow: BookingTransactionWorkflow;
   readonly isAuthenticated: boolean;
+  readonly isCurrentAccommodationPath: () => boolean;
   readonly isPaymentRecoveryBlocked: boolean;
   readonly onBookingFlowHandleChange: (
     handle: BookingTransactionHandle | null,
@@ -138,6 +140,7 @@ export function AccommodationDetailController({
   bookingRouteState,
   bookingWorkflow,
   isAuthenticated,
+  isCurrentAccommodationPath,
   isPaymentRecoveryBlocked,
   onBookingFlowHandleChange,
   onOpenPayment,
@@ -328,6 +331,7 @@ export function AccommodationDetailController({
   } = useAccommodationCouponCommand({
     accommodationId: accommodationIdentity,
     isAuthenticated,
+    isCurrentAccommodationPath,
     onError: setErrorMessage,
     onNotice: showNotice,
     requestAuthentication: requestCouponAuthentication,
@@ -513,6 +517,11 @@ export function AccommodationDetailController({
         return;
       }
       case "reservation.start": {
+        if (issuingCouponId !== null) {
+          complete();
+          setErrorMessage(couponPendingMessage);
+          return;
+        }
         if (availabilityStatus !== "ready") return;
         if (claimedIntent.couponId !== null && memberCouponsQuery.isFetching)
           return;
@@ -552,6 +561,7 @@ export function AccommodationDetailController({
     memberCouponsQuery.isError,
     bookingDates.totalPrice,
     issueCoupon,
+    issuingCouponId,
     startReservation,
     setErrorMessage,
     wishlistMembership,
@@ -711,7 +721,7 @@ export function AccommodationDetailController({
               return;
             }
             if (!quoteSnapshot && issuingCouponId !== null) {
-              setErrorMessage("쿠폰 확인이 끝난 뒤 예약을 진행해주세요.");
+              setErrorMessage(couponPendingMessage);
               return;
             }
             if (
@@ -746,7 +756,7 @@ export function AccommodationDetailController({
         },
         couponActions: {
           retryCoupons: () => {
-            if (!selectionLocked)
+            if (!selectionLocked && issuingCouponId === null)
               void Promise.all([
                 couponsQuery.refetch(),
                 memberCouponsQuery.refetch(),

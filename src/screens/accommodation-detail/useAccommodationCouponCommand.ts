@@ -23,6 +23,7 @@ import { confirmCouponIssue } from "./couponIssueConfirmation";
 interface UseAccommodationCouponCommandOptions {
   readonly accommodationId: number | null;
   readonly isAuthenticated: boolean;
+  readonly isCurrentAccommodationPath: () => boolean;
   readonly onError: (message: string | null) => void;
   readonly onNotice: (message: string) => void;
   readonly requestAuthentication: (couponId: number) => void;
@@ -58,6 +59,7 @@ const requestCouponIssue = async (couponId: number, signal: AbortSignal) => {
 export const useAccommodationCouponCommand = ({
   accommodationId,
   isAuthenticated,
+  isCurrentAccommodationPath,
   onError,
   onNotice,
   requestAuthentication,
@@ -140,7 +142,7 @@ export const useAccommodationCouponCommand = ({
       onError(null);
       const isCurrent = () =>
         !controller.signal.aborted &&
-        (issuing || routeLease.isCurrent()) &&
+        (issuing ? isCurrentAccommodationPath() : routeLease.isCurrent()) &&
         session.isCurrentSession(capturedSession);
       const clearMatchingSelection = () =>
         setSelection((current) => (current?.id === coupon.id ? null : current));
@@ -170,6 +172,7 @@ export const useAccommodationCouponCommand = ({
           );
           if (outcome === "received")
             onNotice("쿠폰을 받았어요. 쿠폰함에 곧 표시됩니다");
+          else onError(null);
           return;
         }
 
@@ -196,8 +199,11 @@ export const useAccommodationCouponCommand = ({
           issuing &&
           code &&
           ["CP001", "CP002", "CP005", "CP012"].includes(code)
-        )
+        ) {
           refreshCampaigns();
+          if (issueResults.size > 0)
+            void refreshMyCoupons().catch(() => undefined);
+        }
         clearMatchingSelection();
         onError(toAccommodationErrorMessage(error));
       } finally {
@@ -209,6 +215,7 @@ export const useAccommodationCouponCommand = ({
     },
     [
       accommodationId,
+      isCurrentAccommodationPath,
       issueResults,
       onError,
       onNotice,

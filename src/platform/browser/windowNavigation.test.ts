@@ -107,6 +107,30 @@ describe("browserWindowNavigation", () => {
     }
   });
 
+  it("matches the current path independently of stay dates and history keys", () => {
+    const previousUrl = window.location.href;
+    const previousState = window.history.state;
+    try {
+      window.history.replaceState(
+        { key: "dates" },
+        "",
+        "/accommodations/7?checkIn=2026-07-20",
+      );
+      expect(
+        browserWindowNavigation.isCurrentPathname("/accommodations/7"),
+      ).toBe(true);
+      expect(
+        browserWindowNavigation.isCurrentPathname("/accommodations/71"),
+      ).toBe(false);
+      window.history.replaceState(null, "", "/");
+      expect(
+        browserWindowNavigation.isCurrentPathname("/accommodations/7"),
+      ).toBe(false);
+    } finally {
+      window.history.replaceState(previousState, "", previousUrl);
+    }
+  });
+
   it("matches an exact Router history entry and rejects stale route entries", () => {
     const previousUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     const previousState = window.history.state;
