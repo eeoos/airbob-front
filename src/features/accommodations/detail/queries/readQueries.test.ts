@@ -1,4 +1,6 @@
+import { onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { Mocked } from "vitest";
+import { createQueryClient } from "../../../../platform/query/createQueryClient";
 import type { AuthenticatedSessionScope } from "../../../../platform/session/sessionScope";
 import type { SessionQueryScope } from "../../../../platform/query/sessionScope";
 import { testSessionRuntimeLeaseId } from "../../../../test/sessionFixtures";
@@ -216,6 +218,51 @@ describe("accommodation read query contracts", () => {
     expect(options.retry).toBe(false);
     expect(options.throwOnError).toBe(false);
   });
+
+  it.each([
+    ["error", 2],
+    ["success", 1],
+  ] as const)(
+    "refetches campaigns on reconnect only after a failed read (initial %s)",
+    async (initialStatus, expectedReads) => {
+      const wasOnline = onlineManager.isOnline();
+      const client = createQueryClient();
+      const onOnline = vi.spyOn(client.getQueryCache(), "onOnline");
+      const observer = new QueryObserver(
+        client,
+        createCouponCampaignsQueryOptions(
+          { scope: authenticatedScope },
+          couponApi,
+        ),
+      );
+      couponApi.getCampaigns.mockResolvedValue({ coupons: [] });
+      if (initialStatus === "error")
+        couponApi.getCampaigns.mockRejectedValueOnce(new Error("offline"));
+
+      try {
+        onlineManager.setOnline(true);
+        client.mount();
+        observer.subscribe(() => undefined);
+        await vi.waitFor(() =>
+          expect(observer.getCurrentResult().status).toBe(initialStatus),
+        );
+        expect(couponApi.getCampaigns).toHaveBeenCalledTimes(1);
+
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+        await vi.waitFor(() => {
+          expect(onOnline).toHaveBeenCalledOnce();
+          expect(observer.getCurrentResult().status).toBe("success");
+        });
+        expect(couponApi.getCampaigns).toHaveBeenCalledTimes(expectedReads);
+      } finally {
+        observer.destroy();
+        client.unmount();
+        client.clear();
+        onlineManager.setOnline(wasOnline);
+      }
+    },
+  );
 
   it("keeps the unconditional coupon hook network-inert while anonymous", () => {
     const options = createCouponCampaignsQueryOptions(

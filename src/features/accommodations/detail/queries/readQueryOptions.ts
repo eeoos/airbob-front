@@ -1,3 +1,4 @@
+import type { Query } from "@tanstack/react-query";
 import {
   createSessionQueryMeta,
   type SessionQueryScope,
@@ -94,7 +95,8 @@ export const createCouponCampaignsQueryOptions = (
     api.getCampaigns({ signal }),
   enabled: enabled && scope.subject !== null,
   meta: createSessionQueryMeta(scope),
-  refetchOnReconnect: false as const,
+  refetchOnReconnect: (query: Pick<Query, "state">) =>
+    query.state.status === "error",
   retry: false as const,
   throwOnError: false as const,
 });
