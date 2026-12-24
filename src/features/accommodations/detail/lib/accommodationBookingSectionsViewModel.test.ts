@@ -61,7 +61,6 @@ describe("coupon display and action contracts", () => {
   it.each([
     ["AVAILABLE", "적용하기", true],
     ["UPCOMING", "사용 예정", false],
-    ["UNAVAILABLE", "사용 불가", false],
     ["USED", "사용 완료", false],
     ["EXPIRED", "기간 만료", false],
   ] as const)(
@@ -73,6 +72,56 @@ describe("coupon display and action contracts", () => {
       });
     },
   );
+  it.each([
+    [200000, "적용하기", true],
+    [40000, "금액 조건 미달", false],
+  ] as const)(
+    "shows a saved campaign as owned at %i",
+    (totalPrice, actionLabel, isActionEnabled) => {
+      const view = toView(campaign, {
+        ...options,
+        totalPrice,
+        issueResults: new Map([[campaign.id, "saved"]]),
+      });
+      expect(view).toMatchObject({
+        actionLabel,
+        isActionEnabled,
+        isSelected: false,
+      });
+      expect(view.metadataLabel).toContain("보유 쿠폰");
+      expect(view.metadataLabel).not.toContain("발급 ");
+    },
+  );
+
+  it("locks a received campaign until the server supplies its usage status", () => {
+    const received = {
+      ...options,
+      issueResults: new Map([[campaign.id, "received"]] as const),
+    };
+    expect(toView(campaign, received)).toMatchObject({
+      actionLabel: "발급 완료",
+      isActionEnabled: false,
+    });
+    expect(toView(owned, received)).toMatchObject({
+      actionLabel: "적용하기",
+      isActionEnabled: true,
+    });
+    expect(toView({ ...owned, status: "USED" }, received)).toMatchObject({
+      actionLabel: "사용 완료",
+      isActionEnabled: false,
+    });
+  });
+
+  it("disables all other coupon actions while confirming", () => {
+    const pending = { ...options, issuingCouponId: campaign.id };
+    expect(toView(campaign, pending)).toMatchObject({
+      actionLabel: "처리 중",
+      isActionEnabled: false,
+    });
+    expect(toView({ ...campaign, id: 4 }, pending).isActionEnabled).toBe(false);
+    expect(toView({ ...owned, id: 5 }, pending).isActionEnabled).toBe(false);
+  });
+
   it("preserves the discount cap and minimum amount when applying owned coupons", () => {
     const coupon = {
       ...owned,

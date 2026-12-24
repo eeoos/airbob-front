@@ -58,9 +58,12 @@ export type AccommodationDetailScreenState =
   | { readonly status: "ready"; readonly view: AccommodationDetailReadyView };
 
 export interface AccommodationDetailScreenProps {
-  readonly errorMessage: string | null;
+  readonly toast: {
+    readonly message: string;
+    readonly closeLabel: string;
+  } | null;
   readonly onBack?: () => void;
-  readonly onClearError: () => void;
+  readonly onClearToast: () => void;
   readonly refreshError?: {
     readonly isRetrying: boolean;
     readonly message: string;
@@ -70,8 +73,8 @@ export interface AccommodationDetailScreenProps {
 }
 
 export function AccommodationDetailScreen({
-  errorMessage,
-  onClearError,
+  toast,
+  onClearToast,
   onBack,
   refreshError = null,
   state,
@@ -327,13 +330,7 @@ export function AccommodationDetailScreen({
       <AccommodationDescriptionModal {...view.descriptionModal} />
       <AccommodationImageGalleryModal {...view.galleryModal} />
 
-      {errorMessage && (
-        <ToastHost
-          closeLabel="오류 닫기"
-          message={errorMessage}
-          onClose={onClearError}
-        />
-      )}
+      {toast && <ToastHost {...toast} onClose={onClearToast} />}
     </div>
   );
 }

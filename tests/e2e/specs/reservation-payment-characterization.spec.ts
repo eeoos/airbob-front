@@ -1,4 +1,5 @@
 import couponCampaignContract from "../../../src/features/accommodations/detail/api/__fixtures__/coupon-campaigns.json" with { type: "json" };
+import couponIssueContract from "../../../src/features/accommodations/detail/api/__fixtures__/coupon-issue-status.json" with { type: "json" };
 import memberCouponContract from "../../../src/features/accommodations/detail/api/__fixtures__/member-coupons.json" with { type: "json" };
 import type { Page } from "@playwright/test";
 import {
@@ -2155,7 +2156,7 @@ test("retains the accepted quote after an edit fails and applies a coupon on ret
   ).toMatchObject({ coupon_id: 3 });
 });
 
-test("coupon contracts keep sold-out owned coupons usable and unavailable rows disabled", async ({
+test("coupon contracts keep sold-out owned coupons usable and ineligible rows disabled", async ({
   api,
   page,
   session,
@@ -2197,12 +2198,7 @@ test("coupon contracts keep sold-out owned coupons usable and unavailable rows d
       .getByRole("group", { name: "미보유 매진 쿠폰", exact: true })
       .getByRole("button", { name: "매진" }),
   ).toBeDisabled();
-  for (const name of [
-    "사용 예정 쿠폰",
-    "사용 완료 쿠폰",
-    "만료 쿠폰",
-    "비활성 쿠폰",
-  ]) {
+  for (const name of ["사용 예정 쿠폰", "사용 완료 쿠폰", "만료 쿠폰"]) {
     await expect(
       page.getByRole("group", { name, exact: true }).getByRole("button"),
     ).toBeDisabled();
@@ -2285,49 +2281,365 @@ for (const timezoneId of ["UTC", "America/Los_Angeles"]) {
   });
 }
 
-test("coupon CP003 reloads the owned state and does not apply an already-used coupon", async ({
-  api,
-  page,
-  session,
-}) => {
-  session.authenticate();
-  registerAccommodationReads(api);
+test.describe("coupon issue confirmation", () => {
   const open = requireCouponContract(
     couponCampaignContract.infos,
     (coupon) => coupon.issuance_status === "OPEN",
   );
-  const used = requireCouponContract(
-    memberCouponContract.infos,
-    (coupon) => coupon.status === "USED",
-  );
-  let issued = false;
-  api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [open] }));
-  api.register("GET", "/api/v1/members/me/coupons", () =>
-    apiSuccess({
-      infos: issued ? [{ ...used, coupon_id: open.id, name: open.name }] : [],
-    }),
-  );
-  api.register("POST", `/api/v1/coupons/${open.id}/issue`, () => {
-    issued = true;
-    return apiFailure(409, "CP003", "Already issued");
+  const issuePath = `/api/v1/coupons/${open.id}/issue`;
+  const memberPath = "/api/v1/members/me/coupons";
+  const row = (page: Page) =>
+    page.getByRole("group", { name: open.name, exact: true });
+  const issue = async (page: Page) => {
+    await page.goto(detailPath);
+    await row(page).getByRole("button", { name: "발급받기" }).click();
+  };
+
+  test.beforeEach(({ api, session }) => {
+    session.authenticate();
+    registerAccommodationReads(api);
+    api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [open] }));
   });
-  await page.goto(detailPath);
-  await page
-    .getByRole("group", { name: open.name, exact: true })
-    .getByRole("button", { name: "발급받기" })
-    .click();
-  await expect(
-    page
-      .getByRole("group", { name: open.name, exact: true })
-      .getByRole("button", { name: "사용 완료" }),
-  ).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "적용 중", exact: true }),
-  ).toHaveCount(0);
-  expect(
-    api.matching("GET", "/api/v1/members/me/coupons").length,
-  ).toBeGreaterThanOrEqual(2);
-  expect(api.matching("POST", "/api/v1/reservation-quotes")).toHaveLength(0);
+
+  const leaveBeforeFirstCheck = async (page: Page) => {
+    await page.goto(detailPath);
+    const button = row(page).getByRole("button", { name: "발급받기" });
+    await expect(button).toBeEnabled();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    const issued = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === issuePath,
+    );
+    await button.click();
+    expect((await issued).status()).toBe(201);
+    await page.clock.runFor(500);
+    await expect(
+      row(page).getByRole("button", { name: "처리 중" }),
+    ).toBeDisabled();
+    await page.getByRole("link", { name: "Airbob 홈으로 이동" }).click();
+    await expect(page).toHaveURL("/");
+  };
+
+  test("going back while home is loading continues confirmation after SAVING", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVING));
+    const releaseHome = deferred<void>();
+    let loadingHome = false;
+    await page.route("**/static/HomeRoute-*.js", async (route) => {
+      loadingHome = true;
+      await releaseHome.promise;
+      await route.fallback();
+    });
+    try {
+      await leaveBeforeFirstCheck(page);
+      await expect.poll(() => loadingHome).toBe(true);
+      await Promise.all([
+        page.waitForResponse(`**${issuePath}`),
+        page.clock.runFor(1000),
+      ]);
+      await expect(
+        row(page).getByRole("button", { name: "처리 중" }),
+      ).toBeDisabled();
+      await page.goBack();
+      await expect(page).toHaveURL(detailPath);
+      api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVED));
+      await page.clock.runFor(2000);
+      await expect(
+        row(page).getByRole("button", { name: "적용하기" }),
+      ).toBeEnabled();
+      expect(api.matching("GET", issuePath)).toHaveLength(2);
+      expect(api.matching("GET", memberPath)).toHaveLength(1);
+      expect(api.matching("POST", issuePath)).toHaveLength(1);
+      await expect(
+        page.getByRole("button", { name: /^(알림|오류) 닫기$/ }),
+      ).toHaveCount(0);
+    } finally {
+      releaseHome.resolve();
+      await page.clock.resume();
+    }
+  });
+
+  test("reconnecting after a lost issue response keeps the campaign until SAVED", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiResponseLost());
+    api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVED));
+    await page.goto(detailPath);
+    const button = row(page).getByRole("button", { name: "발급받기" });
+    await expect(button).toBeEnabled();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    const lost = page.waitForEvent(
+      "requestfailed",
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === issuePath,
+    );
+    await button.click();
+    await lost;
+    api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [] }));
+    await Promise.all([
+      page.waitForResponse(`**${memberPath}`),
+      page.evaluate(() => {
+        window.dispatchEvent(new Event("offline"));
+        window.dispatchEvent(new Event("online"));
+      }),
+    ]);
+    await page.clock.runFor(500);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+    await expect(
+      row(page).getByRole("button", { name: "처리 중" }),
+    ).toBeDisabled();
+    await page.clock.resume();
+    await expect(
+      row(page).getByRole("button", { name: "적용하기" }),
+    ).toBeEnabled();
+    expect(api.matching("GET", "/api/v1/coupons")).toHaveLength(1);
+    expect(api.matching("GET", issuePath)).toHaveLength(1);
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
+  });
+
+  test("reconnecting removes the discount when the applied coupon was used elsewhere", async ({
+    api,
+    page,
+  }) => {
+    const available = requireCouponContract(
+      memberCouponContract.infos,
+      (coupon) => coupon.status === "AVAILABLE",
+    );
+    const owned = { ...available, coupon_id: open.id, name: open.name };
+    api.register("GET", memberPath, apiSuccess({ infos: [owned] }));
+    await page.goto(detailPath);
+    await row(page).getByRole("button", { name: "적용하기" }).click();
+    await expect(
+      row(page).getByRole("button", { name: "적용 중" }),
+    ).toBeDisabled();
+    const price = page.getByLabel("예약 요금");
+    await expect(price).toContainText("₩90,000");
+
+    api.register(
+      "GET",
+      memberPath,
+      apiSuccess({ infos: [{ ...owned, status: "USED" }] }),
+    );
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("offline"));
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await expect(
+      row(page).getByRole("button", { name: "사용 완료" }),
+    ).toBeDisabled();
+    await expect(price).toContainText("₩100,000");
+    await expect(price).not.toContainText("₩90,000");
+    await expect(
+      page.getByText("선택한 쿠폰의 상태가 변경되어 적용을 해제했습니다"),
+    ).toBeVisible();
+  });
+
+  test("a 401 at the first check ends the session without another check or coupon notice", async ({
+    api,
+    page,
+    session,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    api.register("GET", issuePath, () => {
+      session.clear();
+      return apiFailure(401, "M004", "Session expired");
+    });
+    await issue(page);
+    await expect.poll(() => api.matching("GET", issuePath).length).toBe(1);
+    await expect
+      .poll(() => api.matching("GET", "/api/v1/auth/me").length)
+      .toBeGreaterThan(1);
+    await expect(page.getByRole("button", { name: "프로필" })).toBeHidden();
+    await page.clock.runFor(3000);
+    expect(api.matching("GET", issuePath)).toHaveLength(1);
+    await expect(
+      page.getByText(/쿠폰을 받았어요|발급 결과를 확인하고 있습니다/),
+    ).toHaveCount(0);
+  });
+
+  test("showing home stops confirmation and returning reloads the saved coupon", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    await leaveBeforeFirstCheck(page);
+    await expect(
+      page.getByRole("heading", {
+        name: "Airbob에서 특별한 숙소를 찾아보세요",
+      }),
+    ).toBeVisible();
+    await page.clock.runFor(3000);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+    await expect(
+      page.getByRole("button", { name: /^(알림|오류) 닫기$/ }),
+    ).toHaveCount(0);
+    await page.clock.resume();
+    expect(api.matching("GET", memberPath)).toHaveLength(1);
+    const owned = requireCouponContract(
+      memberCouponContract.infos,
+      (coupon) => coupon.status === "AVAILABLE",
+    );
+    api.register(
+      "GET",
+      memberPath,
+      apiSuccess({
+        infos: [{ ...owned, coupon_id: open.id, name: open.name }],
+      }),
+    );
+    await page.goBack();
+    await expect(page).toHaveURL(detailPath);
+    await expect(row(page)).toContainText("보유 쿠폰");
+    await expect(
+      row(page).getByRole("button", { name: "적용하기" }),
+    ).toBeEnabled();
+    expect(api.matching("GET", memberPath)).toHaveLength(2);
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+  });
+
+  for (const [response, status, label] of [
+    ["201", "AVAILABLE", "적용 중"],
+    ["CP003", "USED", "사용 완료"],
+  ] as const) {
+    test(`${response} waits for explicit application and rechecks ${status}`, async ({
+      api,
+      page,
+    }) => {
+      const owned = requireCouponContract(
+        memberCouponContract.infos,
+        (coupon) => coupon.status === status,
+      );
+      let saved = false;
+      api.register("GET", memberPath, () =>
+        apiSuccess({
+          infos: saved
+            ? [{ ...owned, coupon_id: open.id, name: open.name }]
+            : [],
+        }),
+      );
+      api.register(
+        "POST",
+        issuePath,
+        response === "201"
+          ? apiSuccess(null, 201)
+          : apiFailure(409, "CP003", "Already issued"),
+      );
+      api.register("GET", issuePath, () => {
+        saved = true;
+        return apiSuccess(couponIssueContract.SAVED);
+      });
+
+      await issue(page);
+      await expect(
+        row(page).getByRole("button", { name: "처리 중" }),
+      ).toBeDisabled();
+      const apply = row(page).getByRole("button", { name: "적용하기" });
+      await expect(apply).toBeEnabled();
+      await expect(row(page)).toContainText("보유 쿠폰");
+      await expect(page.getByRole("button", { name: "오류 닫기" })).toHaveCount(
+        0,
+      );
+      const price = page.getByLabel("예약 요금");
+      await expect(price).toContainText("₩100,000");
+      expect(api.matching("GET", memberPath)).toHaveLength(1);
+      expect(api.matching("GET", "/api/v1/coupons")).toHaveLength(1);
+
+      await apply.click();
+      await expect(
+        row(page).getByRole("button", { name: label }),
+      ).toBeDisabled();
+      await expect(price).toContainText(
+        status === "AVAILABLE" ? "₩90,000" : "₩100,000",
+      );
+      expect(api.matching("GET", memberPath)).toHaveLength(2);
+      expect(api.matching("GET", issuePath)).toHaveLength(1);
+      expect(api.matching("POST", issuePath)).toHaveLength(1);
+      expect(api.matching("POST", "/api/v1/reservation-quotes")).toHaveLength(
+        0,
+      );
+    });
+  }
+
+  test("CP012 refreshes the open campaign without checking or showing sold out", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiFailure(503, "CP012", "Paused"));
+    await issue(page);
+    await expect(
+      page.getByText(
+        "지금은 쿠폰 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      ),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "오류 닫기" })).toBeVisible();
+    await expect(
+      row(page).getByRole("button", { name: "발급받기" }),
+    ).toBeEnabled();
+    expect(api.matching("GET", "/api/v1/coupons")).toHaveLength(2);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
+  });
+
+  test("CP015 checks twice and leaves unresolved issuance open for retry", async ({
+    api,
+    page,
+  }) => {
+    const unknown = apiFailure(503, "CP015", "Unknown");
+    api.register("POST", issuePath, unknown);
+    api.register("GET", issuePath, unknown);
+    await issue(page);
+    await expect(
+      page.getByText("발급 결과를 확인하고 있습니다. 쿠폰함에서 확인해 주세요"),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "알림 닫기" })).toBeVisible();
+    await expect(
+      row(page).getByRole("button", { name: "발급받기" }),
+    ).toBeEnabled();
+    expect(api.matching("GET", issuePath)).toHaveLength(2);
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
+    expect(api.matching("GET", memberPath)).toHaveLength(1);
+  });
+
+  test("locks a received coupon until a manual refresh shows its owned status", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiSuccess(null, 201));
+    api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVING));
+    await issue(page);
+    await expect(
+      row(page).getByRole("button", { name: "발급 완료" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByText("쿠폰을 받았어요. 쿠폰함에 곧 표시됩니다"),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "알림 닫기" }).click();
+    expect(api.matching("GET", issuePath)).toHaveLength(2);
+    expect(api.matching("GET", memberPath)).toHaveLength(1);
+    const owned = requireCouponContract(
+      memberCouponContract.infos,
+      (coupon) => coupon.status === "AVAILABLE",
+    );
+    api.register(
+      "GET",
+      memberPath,
+      apiSuccess({
+        infos: [{ ...owned, coupon_id: open.id, name: open.name }],
+      }),
+    );
+    await page.getByRole("button", { name: "새로고침", exact: true }).click();
+    await expect(
+      row(page).getByRole("button", { name: "적용하기" }),
+    ).toBeEnabled();
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
+  });
 });
 
 test("coupon review rechecks usage before saving and preserves the accepted quote on expiry", async ({

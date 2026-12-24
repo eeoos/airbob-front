@@ -741,7 +741,11 @@ export function BookingCouponSection({
         <button
           type="button"
           className={styles.couponClearButton}
-          disabled={selectionLocked || isLoadingCoupons}
+          disabled={
+            selectionLocked ||
+            isLoadingCoupons ||
+            coupons.some((coupon) => coupon.isIssuing)
+          }
           onClick={onRetry}
         >
           새로고침

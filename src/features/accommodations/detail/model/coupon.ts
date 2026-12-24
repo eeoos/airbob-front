@@ -24,8 +24,7 @@ export interface AccommodationCouponCampaign extends CouponDiscount {
 
 export interface AccommodationMemberCoupon extends CouponDiscount {
   readonly kind: "owned";
-  readonly status:
-    "UPCOMING" | "AVAILABLE" | "UNAVAILABLE" | "USED" | "EXPIRED";
+  readonly status: "UPCOMING" | "AVAILABLE" | "USED" | "EXPIRED";
 }
 
 export type AccommodationCoupon =
@@ -38,5 +37,8 @@ export interface AccommodationCouponCollection {
 export interface AccommodationMemberCouponCollection {
   readonly coupons: readonly AccommodationMemberCoupon[];
 }
+
+export type CouponIssueResult = "saved" | "received";
+export type CouponIssueStatus = "SAVED" | "SAVING" | "NOT_ISSUED";
 
 export type CouponApiRequestOptions = AccommodationApiRequestOptions;
