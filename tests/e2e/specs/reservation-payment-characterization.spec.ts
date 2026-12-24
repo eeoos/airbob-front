@@ -2382,11 +2382,13 @@ test.describe("coupon issue confirmation", () => {
     await button.click();
     await lost;
     api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [] }));
-    api.register("GET", memberPath, apiFailure(503, "S001", "Unavailable"));
-    await page.evaluate(() => {
-      window.dispatchEvent(new Event("offline"));
-      window.dispatchEvent(new Event("online"));
-    });
+    await Promise.all([
+      page.waitForResponse(`**${memberPath}`),
+      page.evaluate(() => {
+        window.dispatchEvent(new Event("offline"));
+        window.dispatchEvent(new Event("online"));
+      }),
+    ]);
     await page.clock.runFor(500);
     expect(api.matching("GET", issuePath)).toHaveLength(0);
     await expect(
@@ -2397,9 +2399,46 @@ test.describe("coupon issue confirmation", () => {
       row(page).getByRole("button", { name: "적용하기" }),
     ).toBeEnabled();
     expect(api.matching("GET", "/api/v1/coupons")).toHaveLength(1);
-    expect(api.matching("GET", memberPath)).toHaveLength(1);
     expect(api.matching("GET", issuePath)).toHaveLength(1);
     expect(api.matching("POST", issuePath)).toHaveLength(1);
+  });
+
+  test("reconnecting removes the discount when the applied coupon was used elsewhere", async ({
+    api,
+    page,
+  }) => {
+    const available = requireCouponContract(
+      memberCouponContract.infos,
+      (coupon) => coupon.status === "AVAILABLE",
+    );
+    const owned = { ...available, coupon_id: open.id, name: open.name };
+    api.register("GET", memberPath, apiSuccess({ infos: [owned] }));
+    await page.goto(detailPath);
+    await row(page).getByRole("button", { name: "적용하기" }).click();
+    await expect(
+      row(page).getByRole("button", { name: "적용 중" }),
+    ).toBeDisabled();
+    const price = page.getByLabel("예약 요금");
+    await expect(price).toContainText("₩90,000");
+
+    api.register(
+      "GET",
+      memberPath,
+      apiSuccess({ infos: [{ ...owned, status: "USED" }] }),
+    );
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("offline"));
+      window.dispatchEvent(new Event("online"));
+    });
+
+    await expect(
+      row(page).getByRole("button", { name: "사용 완료" }),
+    ).toBeDisabled();
+    await expect(price).toContainText("₩100,000");
+    await expect(price).not.toContainText("₩90,000");
+    await expect(
+      page.getByText("선택한 쿠폰의 상태가 변경되어 적용을 해제했습니다"),
+    ).toBeVisible();
   });
 
   test("a 401 at the first check ends the session without another check or coupon notice", async ({

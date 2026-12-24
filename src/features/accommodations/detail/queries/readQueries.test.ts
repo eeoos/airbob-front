@@ -220,52 +220,43 @@ describe("accommodation read query contracts", () => {
   });
 
   it.each([
-    ["error", "success", 2, 1],
-    ["success", "error", 1, 2],
+    ["error", 2],
+    ["success", 1],
   ] as const)(
-    "refetches only the failed list on reconnect (campaigns %s, member coupons %s)",
-    async (campaignStatus, memberStatus, campaignReads, memberReads) => {
+    "refetches campaigns on reconnect only after a failed read (initial %s)",
+    async (initialStatus, expectedReads) => {
       const wasOnline = onlineManager.isOnline();
       const client = createQueryClient();
-      const options = { scope: authenticatedScope };
-      const campaigns = new QueryObserver(
+      const onOnline = vi.spyOn(client.getQueryCache(), "onOnline");
+      const observer = new QueryObserver(
         client,
-        createCouponCampaignsQueryOptions(options, couponApi),
-      );
-      const memberCoupons = new QueryObserver(
-        client,
-        createMemberCouponsQueryOptions(options, couponApi),
+        createCouponCampaignsQueryOptions(
+          { scope: authenticatedScope },
+          couponApi,
+        ),
       );
       couponApi.getCampaigns.mockResolvedValue({ coupons: [] });
-      couponApi.getMyCoupons.mockResolvedValue({ coupons: [] });
-      if (campaignStatus === "error")
+      if (initialStatus === "error")
         couponApi.getCampaigns.mockRejectedValueOnce(new Error("offline"));
-      if (memberStatus === "error")
-        couponApi.getMyCoupons.mockRejectedValueOnce(new Error("offline"));
 
       try {
         onlineManager.setOnline(true);
         client.mount();
-        campaigns.subscribe(() => undefined);
-        memberCoupons.subscribe(() => undefined);
-        await vi.waitFor(() => {
-          expect(campaigns.getCurrentResult().status).toBe(campaignStatus);
-          expect(memberCoupons.getCurrentResult().status).toBe(memberStatus);
-        });
+        observer.subscribe(() => undefined);
+        await vi.waitFor(() =>
+          expect(observer.getCurrentResult().status).toBe(initialStatus),
+        );
         expect(couponApi.getCampaigns).toHaveBeenCalledTimes(1);
-        expect(couponApi.getMyCoupons).toHaveBeenCalledTimes(1);
 
         onlineManager.setOnline(false);
         onlineManager.setOnline(true);
         await vi.waitFor(() => {
-          expect(campaigns.getCurrentResult().status).toBe("success");
-          expect(memberCoupons.getCurrentResult().status).toBe("success");
+          expect(onOnline).toHaveBeenCalledOnce();
+          expect(observer.getCurrentResult().status).toBe("success");
         });
-        expect(couponApi.getCampaigns).toHaveBeenCalledTimes(campaignReads);
-        expect(couponApi.getMyCoupons).toHaveBeenCalledTimes(memberReads);
+        expect(couponApi.getCampaigns).toHaveBeenCalledTimes(expectedReads);
       } finally {
-        campaigns.destroy();
-        memberCoupons.destroy();
+        observer.destroy();
         client.unmount();
         client.clear();
         onlineManager.setOnline(wasOnline);

@@ -86,9 +86,6 @@ export interface CouponQueryOptions {
   readonly enabled?: boolean;
 }
 
-const shouldRefetchCouponsOnReconnect = (query: Pick<Query, "state">) =>
-  query.state.status === "error";
-
 export const createCouponCampaignsQueryOptions = (
   { scope, enabled = true }: CouponQueryOptions,
   api: AccommodationCouponApiPort = defaultAccommodationCouponApi,
@@ -98,7 +95,8 @@ export const createCouponCampaignsQueryOptions = (
     api.getCampaigns({ signal }),
   enabled: enabled && scope.subject !== null,
   meta: createSessionQueryMeta(scope),
-  refetchOnReconnect: shouldRefetchCouponsOnReconnect,
+  refetchOnReconnect: (query: Pick<Query, "state">) =>
+    query.state.status === "error",
   retry: false as const,
   throwOnError: false as const,
 });
@@ -114,7 +112,6 @@ export const createMemberCouponsQueryOptions = (
   meta: createSessionQueryMeta(scope),
   staleTime: 0,
   refetchOnMount: "always" as const,
-  refetchOnReconnect: shouldRefetchCouponsOnReconnect,
   retry: false as const,
   throwOnError: false as const,
 });
