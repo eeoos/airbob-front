@@ -244,6 +244,25 @@ const openBookableStay = async (
   await expect(page.getByRole("button", { name: "예약하기" })).toBeEnabled();
 };
 
+const applyComplimentaryCoupon = async (
+  page: Page,
+  name: string,
+): Promise<void> => {
+  const couponRow = page.getByRole("group", {
+    name,
+    exact: true,
+  });
+  await expect(
+    couponRow.getByRole("button", { name: /^(발급받기|적용하기)$/ }),
+  ).toBeEnabled();
+  const issue = couponRow.getByRole("button", { name: "발급받기" });
+  if (await issue.isVisible()) await issue.click();
+  await couponRow.getByRole("button", { name: "적용하기" }).click();
+  await expect(
+    couponRow.getByRole("button", { name: "적용 중" }),
+  ).toBeDisabled();
+};
+
 const quoteStay = async (page: Page): Promise<void> => {
   await page.getByRole("button", { name: "예약하기" }).click();
   await expect(
@@ -806,13 +825,7 @@ test("completes the disposable zero-won branch without attempt, Toss, or confirm
       "Complimentary coupon fixture was not available.",
     );
 
-    const couponAction = page
-      .getByRole("group", { name: String(couponFixture.name), exact: true })
-      .getByRole("button", { name: /^(발급받기|적용하기)$/ });
-    await expect(couponAction).toBeEnabled();
-    await couponAction.click();
-    await expect(page.getByRole("button", { name: "적용 중" })).toBeDisabled();
-
+    await applyComplimentaryCoupon(page, String(couponFixture.name));
     await quoteStay(page);
     const quote = page.getByRole("region", { name: "확정된 예약 견적" });
     await expect(quote.getByText("₩0", { exact: true })).toBeVisible();

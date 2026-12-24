@@ -36,6 +36,7 @@ import {
   AccommodationDetailScreen,
   type AccommodationDetailReadyView,
   type AccommodationDetailScreenState,
+  type AccommodationDetailScreenProps,
 } from "./AccommodationDetailScreen";
 import {
   deriveBookingDates,
@@ -54,6 +55,7 @@ import { useRecentlyViewedRecording } from "./useRecentlyViewedRecording";
 import { useReservationCreateCommand } from "./useReservationCreateCommand";
 
 type DetailScope = AccommodationDetailQueryOptions["scope"];
+const couponPendingMessage = "쿠폰 확인이 끝난 뒤 예약을 진행해주세요.";
 
 interface AccommodationDetailBookingRouteState {
   readonly checkIn?: string;
@@ -193,7 +195,14 @@ export function AccommodationDetailController({
   const maxInfants = accommodation?.policy.infantOccupancy ?? 0;
   const maxPets = accommodation?.policy.petOccupancy ?? 0;
   const [, startTransition] = useTransition();
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [toast, setToast] =
+    useState<AccommodationDetailScreenProps["toast"]>(null);
+  const setErrorMessage = useCallback((message: string | null) => {
+    setToast(message ? { message, closeLabel: "오류 닫기" } : null);
+  }, []);
+  const showNotice = useCallback((message: string) => {
+    setToast({ message, closeLabel: "알림 닫기" });
+  }, []);
   const [isWishlistModalOpen, setIsWishlistModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isDescriptionModalOpen, setIsDescriptionModalOpen] = useState(false);
@@ -313,6 +322,7 @@ export function AccommodationDetailController({
   );
   const {
     issueCoupon,
+    issueResults,
     issuingCouponId,
     selectedCouponId,
     clearSelectedCoupon,
@@ -320,6 +330,7 @@ export function AccommodationDetailController({
     accommodationId: accommodationIdentity,
     isAuthenticated,
     onError: setErrorMessage,
+    onNotice: showNotice,
     requestAuthentication: requestCouponAuthentication,
     routeLease,
     session,
@@ -328,6 +339,14 @@ export function AccommodationDetailController({
     refreshMyCoupons,
     refreshCampaigns,
   });
+
+  useEffect(() => {
+    if (issuingCouponId === null) {
+      setToast((current) =>
+        current?.message === couponPendingMessage ? null : current,
+      );
+    }
+  }, [issuingCouponId]);
 
   const coupons = useMemo<readonly AccommodationCoupon[]>(
     () =>
@@ -421,6 +440,7 @@ export function AccommodationDetailController({
     bookingDates.isStayReady,
     bookingDates.totalPrice,
     clearSelectedCoupon,
+    setErrorMessage,
   ]);
 
   useEffect(() => {
@@ -502,6 +522,11 @@ export function AccommodationDetailController({
         return;
       }
       case "reservation.start": {
+        if (issuingCouponId !== null) {
+          complete();
+          setErrorMessage(couponPendingMessage);
+          return;
+        }
         if (availabilityStatus !== "ready") return;
         if (claimedIntent.couponId !== null && memberCouponsQuery.isFetching)
           return;
@@ -541,7 +566,9 @@ export function AccommodationDetailController({
     memberCouponsQuery.isError,
     bookingDates.totalPrice,
     issueCoupon,
+    issuingCouponId,
     startReservation,
+    setErrorMessage,
     wishlistMembership,
   ]);
 
@@ -613,6 +640,7 @@ export function AccommodationDetailController({
     };
   } else {
     const couponViewOptions = {
+      issueResults,
       issuingCouponId,
       selectedCouponId,
       totalPrice: bookingDates.totalPrice,
@@ -698,7 +726,7 @@ export function AccommodationDetailController({
               return;
             }
             if (!quoteSnapshot && issuingCouponId !== null) {
-              setErrorMessage("쿠폰 확인이 끝난 뒤 예약을 진행해주세요.");
+              setErrorMessage(couponPendingMessage);
               return;
             }
             if (
@@ -726,13 +754,14 @@ export function AccommodationDetailController({
                 )
               : null,
           isLoadingCoupons:
-            couponsQuery.isFetching || memberCouponsQuery.isFetching,
+            issuingCouponId === null &&
+            (couponsQuery.isFetching || memberCouponsQuery.isFetching),
           selectedCoupon: selectedCouponView,
           couponDiscount: selectedCouponDiscount,
         },
         couponActions: {
           retryCoupons: () => {
-            if (!selectionLocked)
+            if (!selectionLocked && issuingCouponId === null)
               void Promise.all([
                 couponsQuery.refetch(),
                 memberCouponsQuery.refetch(),
@@ -838,8 +867,8 @@ export function AccommodationDetailController({
   return (
     <AccommodationDetailScreen
       {...(onBack ? { onBack } : {})}
-      errorMessage={errorMessage}
-      onClearError={() => setErrorMessage(null)}
+      toast={toast}
+      onClearToast={() => setToast(null)}
       refreshError={refreshError}
       state={state}
     />

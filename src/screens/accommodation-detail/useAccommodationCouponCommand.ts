@@ -1,24 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   accommodationCouponApi,
+  calculateAccommodationCouponDiscount,
   isAccommodationCouponApplicable,
   type AccommodationCoupon,
   type AccommodationDetailQueryOptions,
   type AccommodationMemberCouponCollection,
+  type CouponIssueResult,
 } from "../../features/accommodations/detail/public";
 import type {
   BookingTransactionRouteLease,
   BookingTransactionSessionPort,
 } from "../../workflows/booking-payment/transaction/booking";
 import {
+  couponIssuePendingMessage,
   getAccommodationErrorCode,
+  getAccommodationErrorKind,
   toAccommodationErrorMessage,
 } from "./accommodationDetailErrors";
+import { confirmCouponIssue } from "./couponIssueConfirmation";
 
 interface UseAccommodationCouponCommandOptions {
   readonly accommodationId: number | null;
   readonly isAuthenticated: boolean;
   readonly onError: (message: string | null) => void;
+  readonly onNotice: (message: string) => void;
   readonly requestAuthentication: (couponId: number) => void;
   readonly routeLease: BookingTransactionRouteLease;
   readonly session: BookingTransactionSessionPort;
@@ -28,10 +34,32 @@ interface UseAccommodationCouponCommandOptions {
   readonly refreshCampaigns: () => void;
 }
 
+const requestCouponIssue = async (couponId: number, signal: AbortSignal) => {
+  try {
+    await accommodationCouponApi.issue(couponId, { signal });
+  } catch (error) {
+    const code = getAccommodationErrorCode(error);
+    const kind = getAccommodationErrorKind(error);
+    if (code === "CP003") return { confirmed: true };
+    if (
+      code === "CP012" ||
+      (kind !== "network" && kind !== "timeout" && kind !== "server")
+    )
+      throw error;
+    return {
+      confirmed: false,
+      failureMessage:
+        code === "CP015" ? null : toAccommodationErrorMessage(error),
+    };
+  }
+  return { confirmed: true };
+};
+
 export const useAccommodationCouponCommand = ({
   accommodationId,
   isAuthenticated,
   onError,
+  onNotice,
   requestAuthentication,
   routeLease,
   session,
@@ -45,7 +73,13 @@ export const useAccommodationCouponCommand = ({
     id: number;
     scope: AccommodationDetailQueryOptions["scope"];
   } | null>(null);
-  const activeControllerRef = useRef<AbortController | null>(null);
+  const [issueResults, setIssueResults] = useState<
+    ReadonlyMap<number, CouponIssueResult>
+  >(() => new Map());
+  const activeRef = useRef<{
+    controller: AbortController;
+    issuing: boolean;
+  } | null>(null);
   const selectedCouponId =
     isAuthenticated &&
     selection?.scope.subject === scope.subject &&
@@ -54,25 +88,41 @@ export const useAccommodationCouponCommand = ({
       : null;
 
   useEffect(() => {
-    const controller = activeControllerRef.current;
-    activeControllerRef.current = null;
-    controller?.abort();
+    setIssueResults((current) => (current.size ? new Map() : current));
     setIssuingCouponId(null);
     setSelection(null);
-  }, [routeLease, scope.subject, scope.epoch]);
+    return () => {
+      activeRef.current?.controller.abort();
+      activeRef.current = null;
+    };
+  }, [accommodationId, scope.subject, scope.epoch]);
 
-  useEffect(() => () => activeControllerRef.current?.abort(), []);
+  useEffect(() => {
+    // Only applying a coupon depends on the stay dates and price.
+    setSelection(null);
+    if (activeRef.current && !activeRef.current.issuing) {
+      activeRef.current.controller.abort();
+      activeRef.current = null;
+      setIssuingCouponId(null);
+    }
+  }, [routeLease]);
 
   const clearSelectedCoupon = useCallback(() => setSelection(null), []);
 
   const issueCoupon = useCallback(
     async (coupon: AccommodationCoupon, resumed = false) => {
+      const result =
+        coupon.kind === "campaign" ? issueResults.get(coupon.id) : undefined;
+      const issuing = coupon.kind === "campaign" && !result;
       if (
         accommodationId === null ||
         coupon.id < 1 ||
-        activeControllerRef.current ||
+        activeRef.current ||
         !routeLease.isCurrent() ||
-        (coupon.kind === "campaign" && coupon.issuanceStatus !== "OPEN") ||
+        result === "received" ||
+        (issuing && coupon.issuanceStatus !== "OPEN") ||
+        (result === "saved" &&
+          calculateAccommodationCouponDiscount(coupon, totalPrice) <= 0) ||
         (coupon.kind === "owned" &&
           !isAccommodationCouponApplicable(coupon, totalPrice))
       )
@@ -85,31 +135,44 @@ export const useAccommodationCouponCommand = ({
       }
 
       const controller = new AbortController();
-      activeControllerRef.current = controller;
+      activeRef.current = { controller, issuing };
       setIssuingCouponId(coupon.id);
       onError(null);
       const isCurrent = () =>
         !controller.signal.aborted &&
-        routeLease.isCurrent() &&
+        (issuing || routeLease.isCurrent()) &&
         session.isCurrentSession(capturedSession);
       const clearMatchingSelection = () =>
         setSelection((current) => (current?.id === coupon.id ? null : current));
 
       try {
-        if (coupon.kind === "campaign") {
-          try {
-            await accommodationCouponApi.issue(coupon.id, {
-              signal: controller.signal,
-            });
-          } catch (error) {
-            if (getAccommodationErrorCode(error) !== "CP003") throw error;
-          } finally {
-            if (isCurrent()) refreshCampaigns();
+        if (issuing) {
+          const { signal } = controller;
+          const { confirmed, failureMessage } = await requestCouponIssue(
+            coupon.id,
+            signal,
+          );
+          const outcome = await confirmCouponIssue({
+            confirmed,
+            check: () =>
+              accommodationCouponApi.getIssueStatus(coupon.id, { signal }),
+            signal,
+            isCurrent,
+          });
+          if (!outcome || !isCurrent()) return;
+          if (outcome === "unresolved") {
+            if (failureMessage) onError(failureMessage);
+            else onNotice(couponIssuePendingMessage);
+            return;
           }
+          setIssueResults((current) =>
+            new Map(current).set(coupon.id, outcome),
+          );
+          if (outcome === "received")
+            onNotice("쿠폰을 받았어요. 쿠폰함에 곧 표시됩니다");
+          return;
         }
-        if (!isCurrent()) return;
-        // Issuance (including CP003) proves ownership only; reload the server's
-        // use status before applying. Owned coupons never issue another POST.
+
         const owned = await refreshMyCoupons();
         if (!isCurrent()) return;
         const currentCoupon = owned.coupons.find(
@@ -128,18 +191,30 @@ export const useAccommodationCouponCommand = ({
         }
       } catch (error) {
         if (!isCurrent()) return;
+        const code = getAccommodationErrorCode(error);
+        if (
+          issuing &&
+          code &&
+          ["CP001", "CP002", "CP005", "CP012"].includes(code)
+        ) {
+          refreshCampaigns();
+          if (issueResults.size > 0)
+            void refreshMyCoupons().catch(() => undefined);
+        }
         clearMatchingSelection();
         onError(toAccommodationErrorMessage(error));
       } finally {
-        if (activeControllerRef.current === controller) {
-          activeControllerRef.current = null;
+        if (activeRef.current?.controller === controller) {
+          activeRef.current = null;
           setIssuingCouponId(null);
         }
       }
     },
     [
       accommodationId,
+      issueResults,
       onError,
+      onNotice,
       requestAuthentication,
       routeLease,
       session,
@@ -152,6 +227,7 @@ export const useAccommodationCouponCommand = ({
 
   return {
     issueCoupon,
+    issueResults,
     issuingCouponId,
     selectedCouponId,
     clearSelectedCoupon,

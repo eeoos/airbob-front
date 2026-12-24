@@ -952,6 +952,29 @@ describe("AccommodationBookingCard", () => {
     ).toBeDisabled();
   });
 
+  it("disables refresh while a coupon is processing and keeps its label visible", () => {
+    const props = setupBookingCard({
+      couponState: {
+        coupons: [
+          coupon,
+          {
+            ...coupon,
+            id: 4,
+            name: "다른 쿠폰",
+            isSelected: false,
+            isIssuing: true,
+            actionLabel: "처리 중",
+          },
+        ],
+      },
+    });
+    const refresh = screen.getByRole("button", { name: "새로고침" });
+    expect(refresh).toBeDisabled();
+    fireEvent.click(refresh);
+    expect(props.couponActions.retryCoupons).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "처리 중" })).toBeDisabled();
+  });
+
   it("clears and applies coupons from the booking card", () => {
     const onSelectedCouponIdChange = vi.fn();
     const handleIssueCoupon = vi.fn();
