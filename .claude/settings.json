@@ -13,7 +13,7 @@
     "enabled": true,
     "filesystem": {
       "allowWrite": ["/tmp"],
-      "denyWrite": [".codex", ".claude/worktrees/*/.codex"],
+      "denyWrite": [".codex"],
       "denyRead": ["~/.ssh", "~/.aws"],
       "allowRead": [".env.example"]
     },

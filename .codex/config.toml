@@ -5,6 +5,7 @@
 # again and drops every rule below, so select a profile with
 # `-c default_permissions="<name>"` instead of `-s`.
 default_permissions = "airbob-front"
+approval_policy = "on-request"
 
 [features]
 # Required for the domain allowlist: without it `network.enabled = true` means
@@ -65,8 +66,6 @@ extends = "airbob-front-readonly"
 # Keep Claude Code's project and local settings read-only.
 ".claude/settings.json" = "read"
 ".claude/settings.local.json" = "read"
-# Protect settings in nested worktrees. Start a session in the worktree to work there.
-".claude/worktrees" = "read"
 
 [permissions.airbob-front.network]
 enabled = true
