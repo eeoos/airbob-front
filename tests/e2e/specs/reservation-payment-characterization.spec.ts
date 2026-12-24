@@ -2321,84 +2321,86 @@ test.describe("coupon issue confirmation", () => {
     await expect(page).toHaveURL("/");
   };
 
-  const leaveWhileHomeLoads = async (
-    page: Page,
-    releaseHome: Deferred<void>,
-  ) => {
-    let loadingHome = false;
-    await page.route("**/static/HomeRoute-*.js", async (route) => {
-      loadingHome = true;
-      await releaseHome.promise;
-      await route.fallback();
-    });
-    await leaveBeforeFirstCheck(page);
-    await expect.poll(() => loadingHome).toBe(true);
-    await expect(row(page)).toBeVisible();
-  };
-
-  test("stops checking on navigation even while the home route is loading", async ({
+  test("going back while home is loading continues confirmation after SAVING", async ({
     api,
     page,
   }) => {
     api.register("POST", issuePath, apiSuccess(null, 201));
     api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVING));
     const releaseHome = deferred<void>();
+    let loadingHome = false;
+    await page.route("**/static/HomeRoute-*.js", async (route) => {
+      loadingHome = true;
+      await releaseHome.promise;
+      await route.fallback();
+    });
     try {
-      await leaveWhileHomeLoads(page, releaseHome);
-      await page.clock.runFor(5000);
-      expect(api.matching("GET", issuePath)).toHaveLength(0);
-      await expect(page.getByRole("button", { name: "알림 닫기" })).toHaveCount(
-        0,
-      );
-    } finally {
-      releaseHome.resolve();
-      await page.clock.resume();
-    }
-    await expect(
-      page.getByRole("heading", {
-        name: "Airbob에서 특별한 숙소를 찾아보세요",
-      }),
-    ).toBeVisible();
-  });
-
-  test("going back after the first check deadline while home is loading shows the saved coupon", async ({
-    api,
-    page,
-  }) => {
-    api.register("POST", issuePath, apiSuccess(null, 201));
-    const owned = requireCouponContract(
-      memberCouponContract.infos,
-      (coupon) => coupon.status === "AVAILABLE",
-    );
-    const releaseHome = deferred<void>();
-    try {
-      await leaveWhileHomeLoads(page, releaseHome);
-      expect(api.matching("GET", memberPath)).toHaveLength(1);
-      api.register(
-        "GET",
-        memberPath,
-        apiSuccess({
-          infos: [{ ...owned, coupon_id: open.id, name: open.name }],
-        }),
-      );
-      await page.clock.runFor(1000);
-      await expect.poll(() => api.matching("GET", memberPath).length).toBe(2);
-      await page.clock.resume();
+      await leaveBeforeFirstCheck(page);
+      await expect.poll(() => loadingHome).toBe(true);
+      await Promise.all([
+        page.waitForResponse(`**${issuePath}`),
+        page.clock.runFor(1000),
+      ]);
+      await expect(
+        row(page).getByRole("button", { name: "처리 중" }),
+      ).toBeDisabled();
       await page.goBack();
       await expect(page).toHaveURL(detailPath);
+      api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVED));
+      await page.clock.runFor(2000);
       await expect(
         row(page).getByRole("button", { name: "적용하기" }),
       ).toBeEnabled();
-      await page.clock.runFor(3000);
-      expect(api.matching("GET", issuePath)).toHaveLength(0);
-      expect(api.matching("GET", memberPath)).toHaveLength(2);
+      expect(api.matching("GET", issuePath)).toHaveLength(2);
+      expect(api.matching("GET", memberPath)).toHaveLength(1);
       expect(api.matching("POST", issuePath)).toHaveLength(1);
       await expect(
         page.getByRole("button", { name: /^(알림|오류) 닫기$/ }),
       ).toHaveCount(0);
     } finally {
       releaseHome.resolve();
+      await page.clock.resume();
     }
+  });
+
+  test("reconnecting after a lost issue response keeps the campaign until SAVED", async ({
+    api,
+    page,
+  }) => {
+    api.register("POST", issuePath, apiResponseLost());
+    api.register("GET", issuePath, apiSuccess(couponIssueContract.SAVED));
+    await page.goto(detailPath);
+    const button = row(page).getByRole("button", { name: "발급받기" });
+    await expect(button).toBeEnabled();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    const lost = page.waitForEvent(
+      "requestfailed",
+      (request) =>
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === issuePath,
+    );
+    await button.click();
+    await lost;
+    api.register("GET", "/api/v1/coupons", apiSuccess({ infos: [] }));
+    await Promise.all([
+      page.waitForResponse(`**${memberPath}`),
+      page.evaluate(() => {
+        window.dispatchEvent(new Event("offline"));
+        window.dispatchEvent(new Event("online"));
+      }),
+    ]);
+    await page.clock.runFor(500);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+    await expect(
+      row(page).getByRole("button", { name: "처리 중" }),
+    ).toBeDisabled();
+    await page.clock.resume();
+    await expect(
+      row(page).getByRole("button", { name: "적용하기" }),
+    ).toBeEnabled();
+    expect(api.matching("GET", "/api/v1/coupons")).toHaveLength(1);
+    expect(api.matching("GET", issuePath)).toHaveLength(1);
+    expect(api.matching("POST", issuePath)).toHaveLength(1);
   });
 
   test("a 401 at the first check ends the session without another check or coupon notice", async ({
@@ -2424,18 +2426,23 @@ test.describe("coupon issue confirmation", () => {
     ).toHaveCount(0);
   });
 
-  test("returning after leaving before confirmation reloads the saved coupon", async ({
+  test("showing home stops confirmation and returning reloads the saved coupon", async ({
     api,
     page,
   }) => {
     api.register("POST", issuePath, apiSuccess(null, 201));
     await leaveBeforeFirstCheck(page);
-    await page.clock.resume();
     await expect(
       page.getByRole("heading", {
         name: "Airbob에서 특별한 숙소를 찾아보세요",
       }),
     ).toBeVisible();
+    await page.clock.runFor(3000);
+    expect(api.matching("GET", issuePath)).toHaveLength(0);
+    await expect(
+      page.getByRole("button", { name: /^(알림|오류) 닫기$/ }),
+    ).toHaveCount(0);
+    await page.clock.resume();
     expect(api.matching("GET", memberPath)).toHaveLength(1);
     const owned = requireCouponContract(
       memberCouponContract.infos,

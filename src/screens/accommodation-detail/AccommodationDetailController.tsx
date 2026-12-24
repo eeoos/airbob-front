@@ -101,7 +101,6 @@ export interface AccommodationDetailControllerProps {
   readonly bookingRouteState: AccommodationDetailBookingRouteState;
   readonly bookingWorkflow: BookingTransactionWorkflow;
   readonly isAuthenticated: boolean;
-  readonly isCurrentAccommodationPath: () => boolean;
   readonly isPaymentRecoveryBlocked: boolean;
   readonly onBookingFlowHandleChange: (
     handle: BookingTransactionHandle | null,
@@ -140,7 +139,6 @@ export function AccommodationDetailController({
   bookingRouteState,
   bookingWorkflow,
   isAuthenticated,
-  isCurrentAccommodationPath,
   isPaymentRecoveryBlocked,
   onBookingFlowHandleChange,
   onOpenPayment,
@@ -331,7 +329,6 @@ export function AccommodationDetailController({
   } = useAccommodationCouponCommand({
     accommodationId: accommodationIdentity,
     isAuthenticated,
-    isCurrentAccommodationPath,
     onError: setErrorMessage,
     onNotice: showNotice,
     requestAuthentication: requestCouponAuthentication,

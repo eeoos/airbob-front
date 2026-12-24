@@ -1,7 +1,6 @@
 export interface BrowserWindowNavigation {
   getOrigin(): string;
   getCurrentUserState(): unknown;
-  isCurrentPathname(pathname: string): boolean;
   isCurrentHistoryEntry(entry: BrowserHistoryEntry): boolean;
   openInNewTab(url: string): Window | null;
   reloadPage(): void;
@@ -37,10 +36,6 @@ export const browserWindowNavigation: BrowserWindowNavigation = {
     return typeof state === "object" && state !== null && "usr" in state
       ? state.usr
       : null;
-  },
-
-  isCurrentPathname(pathname) {
-    return window.location.pathname === pathname;
   },
 
   isCurrentHistoryEntry(entry) {

@@ -94,6 +94,7 @@ export const createCouponCampaignsQueryOptions = (
     api.getCampaigns({ signal }),
   enabled: enabled && scope.subject !== null,
   meta: createSessionQueryMeta(scope),
+  refetchOnReconnect: false as const,
   retry: false as const,
   throwOnError: false as const,
 });

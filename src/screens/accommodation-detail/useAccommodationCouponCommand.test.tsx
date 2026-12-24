@@ -50,7 +50,6 @@ type Options = Parameters<typeof useAccommodationCouponCommand>[0];
 const createOptions = (overrides: Partial<Options> = {}): Options => ({
   accommodationId: 7,
   isAuthenticated: true,
-  isCurrentAccommodationPath: () => true,
   onError: vi.fn(),
   onNotice: vi.fn(),
   requestAuthentication: vi.fn(),
@@ -404,47 +403,6 @@ describe("useAccommodationCouponCommand", () => {
     });
     expect(result.current.selectedCouponId).toBeNull();
     expect(result.current.issuingCouponId).toBeNull();
-  });
-
-  it("continues confirmation if the path is restored before the first check", async () => {
-    let samePath = true;
-    const options = createOptions({
-      isCurrentAccommodationPath: () => samePath,
-    });
-    const { result } = renderHook(() => useAccommodationCouponCommand(options));
-    act(() => {
-      void result.current.issueCoupon(campaign);
-    });
-    await advance(500);
-    samePath = false;
-    await advance(499);
-    samePath = true;
-    await advance(1);
-    expect(getIssueStatus).toHaveBeenCalledTimes(1);
-    expect(result.current.issueResults.get(31)).toBe("saved");
-    expect(refreshMyCoupons).not.toHaveBeenCalled();
-  });
-
-  it("refreshes owned coupons once and stays silent if the path changes before unmount", async () => {
-    let samePath = true;
-    const options = createOptions({
-      isCurrentAccommodationPath: () => samePath,
-      routeLease: { isCurrent: () => samePath },
-    });
-    getIssueStatus.mockResolvedValue("SAVING");
-    refreshMyCoupons.mockRejectedValueOnce(new Error("network"));
-    const { result } = renderHook(() => useAccommodationCouponCommand(options));
-    act(() => {
-      void result.current.issueCoupon(campaign);
-    });
-    await advance(500);
-    samePath = false;
-    await advance(5000);
-    expect(getIssueStatus).not.toHaveBeenCalled();
-    expect(refreshMyCoupons).toHaveBeenCalledTimes(1);
-    expect(options.onNotice).not.toHaveBeenCalled();
-    expect(options.onError).toHaveBeenCalledExactlyOnceWith(null);
-    expect(result.current.issueResults.size).toBe(0);
   });
 
   it.each(["leave", "logout", "change accommodation", "401"])(

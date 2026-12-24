@@ -185,7 +185,6 @@ const createProps = (
   },
   bookingWorkflow,
   isAuthenticated: true,
-  isCurrentAccommodationPath: () => true,
   isPaymentRecoveryBlocked: false,
   onBookingFlowHandleChange: vi.fn(() => true),
   onOpenPayment: vi.fn(),

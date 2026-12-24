@@ -23,7 +23,6 @@ import { confirmCouponIssue } from "./couponIssueConfirmation";
 interface UseAccommodationCouponCommandOptions {
   readonly accommodationId: number | null;
   readonly isAuthenticated: boolean;
-  readonly isCurrentAccommodationPath: () => boolean;
   readonly onError: (message: string | null) => void;
   readonly onNotice: (message: string) => void;
   readonly requestAuthentication: (couponId: number) => void;
@@ -59,7 +58,6 @@ const requestCouponIssue = async (couponId: number, signal: AbortSignal) => {
 export const useAccommodationCouponCommand = ({
   accommodationId,
   isAuthenticated,
-  isCurrentAccommodationPath,
   onError,
   onNotice,
   requestAuthentication,
@@ -142,7 +140,7 @@ export const useAccommodationCouponCommand = ({
       onError(null);
       const isCurrent = () =>
         !controller.signal.aborted &&
-        (issuing ? isCurrentAccommodationPath() : routeLease.isCurrent()) &&
+        (issuing || routeLease.isCurrent()) &&
         session.isCurrentSession(capturedSession);
       const clearMatchingSelection = () =>
         setSelection((current) => (current?.id === coupon.id ? null : current));
@@ -161,11 +159,7 @@ export const useAccommodationCouponCommand = ({
             signal,
             isCurrent,
           });
-          if (!outcome || !isCurrent()) {
-            if (!signal.aborted && session.isCurrentSession(capturedSession))
-              void refreshMyCoupons().catch(() => undefined);
-            return;
-          }
+          if (!outcome || !isCurrent()) return;
           if (outcome === "unresolved") {
             if (failureMessage) onError(failureMessage);
             else onNotice(couponIssuePendingMessage);
@@ -218,7 +212,6 @@ export const useAccommodationCouponCommand = ({
     },
     [
       accommodationId,
-      isCurrentAccommodationPath,
       issueResults,
       onError,
       onNotice,

@@ -88,10 +88,6 @@ function AccommodationDetailRouteContent() {
     () => ({ epoch: sessionEpoch, subject: sessionSubject }),
     [sessionEpoch, sessionSubject],
   );
-  const isCurrentAccommodationPath = useCallback(
-    () => browserWindowNavigation.isCurrentPathname(location.pathname),
-    [location.pathname],
-  );
   const routeLease = useMemo(
     () => ({
       isCurrent: () =>
@@ -365,7 +361,6 @@ function AccommodationDetailRouteContent() {
       bookingRouteState={bookingRouteState}
       bookingWorkflow={bookingWorkflow}
       isAuthenticated={isAuthenticated}
-      isCurrentAccommodationPath={isCurrentAccommodationPath}
       isPaymentRecoveryBlocked={
         paymentRecoveryFenceStatus !== "none" && flowHandle === null
       }
