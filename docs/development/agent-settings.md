@@ -16,6 +16,8 @@ Claude Code의 [읽기 금지 규칙](https://code.claude.com/docs/en/permission
 
 `src/verification-gate.test.ts`는 `.env.example`을 읽는다. Claude Code의 `Read(.env.*)`는 이 파일도 포함한다. Codex 리뷰에서는 `.env.example`만 예외로 두기 위해 `example`의 글자마다 거부 패턴을 나눴다.
 
+Claude Code 샌드박스에서는 읽기 거부 규칙이 `npm run verify`의 하위 프로세스에도 적용된다. 공개 예시 파일 접근이 막혀 검증이 실패하면, 관리 정책이 허용하는 경우 `.claude/settings.local.json`의 [`sandbox.filesystem.allowRead`](https://code.claude.com/docs/en/settings-reference#sandbox-filesystem-allowread) 목록에 `./.env.example`만 추가한다. 다른 환경 파일의 읽기 거부 규칙은 유지한다.
+
 ## 리뷰 프로필 사용법
 
 Codex CLI 0.180.0은 `[permissions]`를 정의하고 기본 프로필과 샌드박스 모드를 모두 생략하면 시작하지 못한다. 그래서 리뷰 설정은 별도 파일에 둔다. 두 리뷰 스킬은 저장소 루트에서 `-c "$(cat .codex/review.toml)" -c default_permissions="airbob-front-readonly"`로 프로필을 정의하고 선택한다. 첫 번째 `-c`가 하나의 설정을 받으므로 파일에는 `permissions.airbob-front-readonly` 항목 하나만 둔다.
