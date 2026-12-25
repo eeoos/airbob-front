@@ -123,7 +123,9 @@ describe("coupon display and action contracts", () => {
     expect(toView(owned, { ...options, totalPrice: 50000 })).toMatchObject({
       discount: 10000,
       isActionEnabled: true,
-      metadataLabel: expect.stringContaining("10,000원 할인 · 50,000원 이상"),
+      metadataLabel: expect.stringContaining(
+        `${(10000).toLocaleString()}원 할인 · ${(50000).toLocaleString()}원 이상`,
+      ),
     });
     expect(
       toView(
