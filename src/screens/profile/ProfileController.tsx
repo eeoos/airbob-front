@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { CouponWalletPanel } from "../../features/coupons/CouponWalletPanel";
+import { GuestTripsPanel } from "../../features/reservations/GuestTripsPanel";
+import {
+  useCouponWallet,
+  type WalletFilter,
+} from "../../features/coupons/public";
 import type { HostListingsApiPort } from "../../features/profile/ports/hostListingsApiPort";
 import {
   createHostListingInfiniteQueryOptions,
@@ -37,9 +43,10 @@ import {
 } from "./profileErrorMessage";
 
 export type ProfileRouteView =
+  | { readonly variant: "wallet"; readonly filterType: WalletFilter }
   | {
       readonly variant: "guest";
-      readonly activeTab: GuestProfileTab;
+      readonly activeTab: Exclude<GuestProfileTab, "coupons">;
       readonly filterType: ReservationFilterType;
     }
   | {
@@ -54,7 +61,7 @@ export type ProfileRouteView =
 type ProfileSessionScope = HostListingInfiniteQueryOptions["scope"];
 
 export interface ProfileNavigationCommands {
-  readonly changeGuestTab: (tab: GuestProfileTab) => void;
+  readonly changeGuestTab: (tab: GuestProfileTab | "coupons-history") => void;
   readonly changeHostListingStatus: (status: HostListingFilterStatus) => void;
   readonly changeHostReservationFilter: (filter: ReservationFilterType) => void;
   readonly changeHostSection: (section: HostProfileSection) => void;
@@ -181,17 +188,15 @@ function GuestProfileController({
   });
 
   return (
-    <ProfileScreen
-      variant="guest"
-      activeTab={routeView.activeTab}
-      guestTrips={{
-        errorMessage: hasInitialError ? null : readError.message,
-        filterType: routeView.filterType,
-        getReservationHref: hrefs.guestReservation,
-        loadMoreRef,
-        onDismissError: readError.dismiss,
-        onOpenReservation: navigation.openGuestReservation,
-        state: query.isLoading
+    <GuestTripsPanel
+      errorMessage={hasInitialError ? null : readError.message}
+      filterType={routeView.filterType}
+      getReservationHref={hrefs.guestReservation}
+      loadMoreRef={loadMoreRef}
+      onDismissError={readError.dismiss}
+      onOpenReservation={navigation.openGuestReservation}
+      state={
+        query.isLoading
           ? { status: "loading" }
           : hasInitialError
             ? {
@@ -205,10 +210,8 @@ function GuestProfileController({
                 groups,
                 hasNext: Boolean(hasNextPage),
                 isLoadingMore: isFetchingNextPage,
-              },
-      }}
-      onModeChange={navigation.changeMode}
-      onTabChange={navigation.changeGuestTab}
+              }
+      }
     />
   );
 }
@@ -528,20 +531,63 @@ function HostReservationsProfileController({
   );
 }
 
+function CouponWalletController({
+  scope,
+  filter,
+  navigation,
+}: {
+  readonly scope: ProfileSessionScope;
+  readonly filter: WalletFilter;
+  readonly navigation: ProfileNavigationCommands;
+}) {
+  const wallet = useCouponWallet(scope, filter);
+  return (
+    <CouponWalletPanel
+      {...wallet}
+      filter={filter}
+      onFilterChange={(next) =>
+        navigation.changeGuestTab(
+          next === "CURRENT" ? "coupons" : "coupons-history",
+        )
+      }
+    />
+  );
+}
+
 export function ProfileController(props: ProfileControllerProps) {
   switch (props.routeView.variant) {
+    case "wallet":
     case "guest":
       return (
-        <GuestProfileController
-          hrefs={props.hrefs}
-          navigation={props.navigation}
-          resolveImageUrl={props.resolveImageUrl}
-          routeView={props.routeView}
-          scope={props.scope}
-          {...(props.reservationApi === undefined
-            ? {}
-            : { reservationApi: props.reservationApi })}
-        />
+        <ProfileScreen
+          variant="guest"
+          activeTab={
+            props.routeView.variant === "wallet"
+              ? "coupons"
+              : props.routeView.activeTab
+          }
+          onModeChange={props.navigation.changeMode}
+          onTabChange={props.navigation.changeGuestTab}
+        >
+          {props.routeView.variant === "wallet" ? (
+            <CouponWalletController
+              filter={props.routeView.filterType}
+              navigation={props.navigation}
+              scope={props.scope}
+            />
+          ) : (
+            <GuestProfileController
+              hrefs={props.hrefs}
+              navigation={props.navigation}
+              resolveImageUrl={props.resolveImageUrl}
+              routeView={props.routeView}
+              scope={props.scope}
+              {...(props.reservationApi === undefined
+                ? {}
+                : { reservationApi: props.reservationApi })}
+            />
+          )}
+        </ProfileScreen>
       );
     case "host-listings":
       return (

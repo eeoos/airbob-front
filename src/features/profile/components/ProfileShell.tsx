@@ -4,7 +4,7 @@ import { requireCssModuleClass } from "../../../shared/styles/requireCssModuleCl
 import { Tabs } from "../../../shared/ui/Tabs/Tabs";
 import styles from "./ProfileShell.module.css";
 
-export type GuestProfileTab = "upcoming" | "past" | "cancelled";
+export type GuestProfileTab = "upcoming" | "past" | "cancelled" | "coupons";
 export type HostProfileSection = "listings" | "reservations";
 export type ProfileMode = "guest" | "host";
 
@@ -12,6 +12,7 @@ const guestNavItems = [
   { value: "upcoming", label: "다가올 여행" },
   { value: "past", label: "이전 여행" },
   { value: "cancelled", label: "취소된 여행" },
+  { value: "coupons", label: "쿠폰함" },
 ] satisfies ReadonlyArray<{ value: GuestProfileTab; label: string }>;
 
 const hostNavItems = [
@@ -73,7 +74,7 @@ export function ProfileShell(props: ProfileShellProps) {
           {props.mode === "guest" ? (
             <Tabs
               ariaLabel="게스트 프로필"
-              className={requireCssModuleClass(styles.nav)}
+              className={`${requireCssModuleClass(styles.nav)} ${requireCssModuleClass(styles.guestNav)}`}
               items={guestNavItems}
               selectedTabClassName={requireCssModuleClass(styles.active)}
               tabClassName={requireCssModuleClass(styles.navItem)}

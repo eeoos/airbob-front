@@ -8,9 +8,11 @@ export type {
   Coupon,
   MemberCoupon,
   MemberCouponCollection,
+  WalletFilter,
   CouponIssueResult,
   CouponIssueStatus,
 } from "./model/coupon";
+export { useCouponWallet } from "./queries/useCouponWallet";
 export {
   useCouponCampaignsReadQuery,
   useMemberCouponsReadQuery,

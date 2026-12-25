@@ -264,6 +264,16 @@ describe("ProfileRoute direct-load ownership", () => {
       },
     },
     {
+      label: "current coupons",
+      entry: "/profile?mode=guest&tab=coupons",
+      expected: { variant: "wallet", filterType: "CURRENT" },
+    },
+    {
+      label: "coupon history",
+      entry: "/profile?mode=guest&tab=coupons-history",
+      expected: { variant: "wallet", filterType: "HISTORY" },
+    },
+    {
       label: "guest past",
       entry: "/profile?mode=guest&tab=past",
       expected: {
@@ -365,6 +375,18 @@ describe("ProfileRoute direct-load ownership", () => {
 
     expect(latestProfileProps().routeView).toEqual(expected);
     expect(latestProfileProps().scope).toBe(scope);
+  });
+
+  it("restores coupon history on back and replaces the tab in place", async () => {
+    renderRoute(["/profile?mode=guest&tab=coupons-history", "/profile"]);
+    await userEvent.click(screen.getByRole("button", { name: "뒤로" }));
+    expect(latestProfileProps().routeView).toEqual({
+      variant: "wallet",
+      filterType: "HISTORY",
+    });
+    act(() => latestProfileProps().navigation.changeGuestTab("coupons"));
+    await expectLocation("/profile?mode=guest&tab=coupons");
+    expect(screen.getByTestId("navigation-type")).toHaveTextContent("REPLACE");
   });
 
   it("re-derives the view from browser back and forward URLs", async () => {

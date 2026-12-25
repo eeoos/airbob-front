@@ -87,6 +87,8 @@ const sharedStateRecipeOwners = {
   "src/features/auth/components/AuthModal/DeferredAuthModal.tsx":
     "deferred account loading and retryable-error recipes",
   "src/features/profile/HostListingsPanel.tsx": "host list recipes",
+  "src/features/coupons/CouponWalletPanel.tsx":
+    "coupon wallet loading, empty and retryable-error recipes",
   "src/features/reservations/GuestTripsPanel.tsx": "guest trip recipes",
   "src/features/reservations/HostReservationsPanel.tsx":
     "host reservation recipes",

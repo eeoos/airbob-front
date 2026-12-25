@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   AccommodationActionModal,
   type AccommodationActionModalProps,
@@ -13,10 +14,6 @@ import {
   type ProfileMode,
 } from "../../features/profile/components/ProfileShell";
 import {
-  GuestTripsPanel,
-  type GuestTripsPanelProps,
-} from "../../features/reservations/GuestTripsPanel";
-import {
   HostReservationsPanel,
   type HostReservationsPanelProps,
 } from "../../features/reservations/HostReservationsPanel";
@@ -31,7 +28,7 @@ export type ProfileScreenProps = ProfileScreenBaseProps &
     | {
         readonly variant: "guest";
         readonly activeTab: GuestProfileTab;
-        readonly guestTrips: GuestTripsPanelProps;
+        readonly children: ReactNode;
         readonly onTabChange: (tab: GuestProfileTab) => void;
       }
     | {
@@ -57,7 +54,7 @@ export function ProfileScreen(props: ProfileScreenProps) {
           onModeChange={props.onModeChange}
           onTabChange={props.onTabChange}
         >
-          <GuestTripsPanel {...props.guestTrips} />
+          {props.children}
         </ProfileShell>
       </PageContainer>
     );

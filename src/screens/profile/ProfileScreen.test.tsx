@@ -2,7 +2,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { AccommodationActionModalProps } from "../../features/accommodations/components/AccommodationActionModal/AccommodationActionModal";
 import type { HostListingsPanelProps } from "../../features/profile/HostListingsPanel";
-import type { GuestTripsPanelProps } from "../../features/reservations/GuestTripsPanel";
+import {
+  GuestTripsPanel,
+  type GuestTripsPanelProps,
+} from "../../features/reservations/GuestTripsPanel";
 import type { HostReservationsPanelProps } from "../../features/reservations/HostReservationsPanel";
 import { ProfileScreen } from "./ProfileScreen";
 
@@ -132,10 +135,11 @@ describe("ProfileScreen", () => {
       <ProfileScreen
         variant="guest"
         activeTab="upcoming"
-        guestTrips={guestTrips({ onOpenReservation })}
         onModeChange={onModeChange}
         onTabChange={onTabChange}
-      />,
+      >
+        <GuestTripsPanel {...guestTrips({ onOpenReservation })} />
+      </ProfileScreen>,
     );
 
     expect(screen.getByText("프로필")).toBeInTheDocument();

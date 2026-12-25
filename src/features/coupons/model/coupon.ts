@@ -35,6 +35,13 @@ export interface MemberCouponCollection {
   readonly coupons: readonly MemberCoupon[];
 }
 
+export const walletPageSize = 20;
+export type WalletFilter = "CURRENT" | "HISTORY";
+
+export interface WalletPage extends MemberCouponCollection {
+  readonly nextCursor: string | null;
+}
+
 export type CouponIssueResult = "saved" | "received";
 export type CouponIssueStatus = "SAVED" | "SAVING" | "NOT_ISSUED";
 

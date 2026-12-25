@@ -36,3 +36,11 @@ export interface MemberCouponWire {
 export interface MemberCouponCollectionWire {
   readonly infos: readonly MemberCouponWire[];
 }
+
+export interface WalletPageWire extends MemberCouponCollectionWire {
+  readonly page_info: {
+    readonly has_next: boolean;
+    readonly next_cursor: string | null;
+    readonly current_size: number;
+  };
+}

@@ -1,0 +1,87 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-content-card);
+  background: var(--color-background-page);
+  color: var(--color-text-primary);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.discount {
+  font-size: var(--font-size-2xl);
+  color: var(--color-brand-ink);
+  line-height: var(--line-height-heading);
+}
+
+.status,
+.available {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-semibold);
+}
+
+.status {
+  background: var(--color-background-muted);
+  color: var(--color-text-secondary);
+}
+
+.available {
+  background: var(--color-surface-brand-subtle);
+  color: var(--color-action-primary-hover);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.conditions {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.expiry {
+  margin-top: var(--space-2);
+  color: var(--color-action-accent);
+}
+
+.period {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  color: var(--color-text-secondary);
+}
+
+.period p {
+  margin: 0 0 var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--color-border-default);
+  font-size: var(--font-size-xs);
+}
+
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (--viewport-phone) {
+  .card {
+    padding: var(--space-4);
+  }
+}

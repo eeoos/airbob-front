@@ -4,6 +4,12 @@ describe("profileCodec", () => {
   it.each([
     ["", { mode: "guest", tab: "trips" }],
     ["mode=guest&tab=past", { mode: "guest", tab: "past" }],
+    ["mode=guest&tab=coupons", { mode: "guest", tab: "coupons" }],
+    [
+      "mode=guest&tab=coupons-history",
+      { mode: "guest", tab: "coupons-history" },
+    ],
+    ["mode=host&tab=coupons", { mode: "host", tab: "listings" }],
     ["mode=host", { mode: "host", tab: "listings" }],
     [
       "mode=host&tab=reservations-cancelled",

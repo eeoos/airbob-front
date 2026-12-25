@@ -1,9 +1,15 @@
+import { walletPageSize } from "../model/coupon";
 import type { CouponApiPort } from "../ports/couponApiPort";
 import type {
   CouponCollectionWire,
   MemberCouponCollectionWire,
+  WalletPageWire,
 } from "./contracts";
-import { toCouponCollection, toMemberCouponCollection } from "./mappers";
+import {
+  toCouponCollection,
+  toMemberCouponCollection,
+  toWalletPage,
+} from "./mappers";
 import type { CouponApiTransport } from "./transport";
 
 export const createCouponApi = (
@@ -26,6 +32,20 @@ export const createCouponApi = (
       signal: options?.signal,
     });
     return toMemberCouponCollection(wire);
+  },
+
+  async getWalletPage(filterType, { cursor, signal } = {}) {
+    const wire = await transport.request<WalletPageWire>({
+      method: "GET",
+      path: "/members/me/coupons",
+      params: {
+        filterType,
+        size: walletPageSize,
+        ...(cursor !== undefined && { cursor }),
+      },
+      signal,
+    });
+    return toWalletPage(wire, filterType, cursor);
   },
 
   async issue(couponId, options) {

@@ -4,7 +4,8 @@ import {
   toSearchParams,
 } from "./queryCodecUtils";
 
-type ProfileGuestRouteTab = "trips" | "upcoming" | "past" | "cancelled";
+type ProfileGuestRouteTab =
+  "trips" | "upcoming" | "past" | "cancelled" | "coupons" | "coupons-history";
 type ProfileHostRouteTab =
   | "listings"
   | "listings-published"
@@ -27,6 +28,8 @@ const GUEST_TABS = new Set<ProfileGuestRouteTab>([
   "upcoming",
   "past",
   "cancelled",
+  "coupons",
+  "coupons-history",
 ]);
 
 const HOST_TABS = new Set<ProfileHostRouteTab>([
