@@ -2,9 +2,10 @@
 
 ## Frontend Setup
 
-Use Node.js 22.13+ on the Node 22 line, or Node.js 24. CI runs the exact
-Node.js 22.13.0 and 24.0.0 matrix; other major versions are outside the
-supported Vite toolchain range.
+Use Node.js 26.x for development, CI, and Vercel builds. CI reads the major
+version from [`.nvmrc`](./.nvmrc). With nvm, run `nvm install` in the project
+root and `nvm use` when switching back to this project. Vercel reads
+[`engines.node` from `package.json`](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
 
 The browser build targets Vite 8's pinned `baseline-widely-available` set
 (Chrome/Edge 111, Firefox 114, Safari/iOS 16.4). The retired CRA Browserslist
@@ -15,6 +16,10 @@ Vitest source, Vite/Vitest configuration, and Playwright. The browser project
 does not receive Node globals. Exact optional properties, unchecked indexed
 access, type-only module syntax, side-effect import checking, and erasable-only
 syntax are blocking compiler contracts.
+
+The tests and tooling still use `@types/node` 22.20.1 because it covers the
+Node APIs they currently use. Revisit the type definitions before adopting a
+newer Node API or relying on a changed signature.
 
 ESLint 9 uses one native flat config with separate browser, Vitest, Playwright,
 and Node-tool environments. React, Hooks, accessibility, Testing Library,
@@ -29,7 +34,7 @@ an entire wide table row. Generated artifacts, npm's lockfile, local tool state,
 binary assets, and archived plans retain their existing owners.
 
 ```bash
-npm install
+npm ci
 npm run typecheck
 npm run test:ci:no-cache
 npm run build

@@ -368,7 +368,7 @@ describe("frontend verification gate", () => {
   test("package scripts and lint ownership exceptions match the active architecture", () => {
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
     expect(packageJson.packageManager).toBe("npm@10.7.0");
-    expect(packageJson.engines?.node).toBe("^22.13.0 || ^24.0.0");
+    expect(packageJson.engines?.node).toBe("26.x");
     expect(packageJson.scripts.start).toBeUndefined();
     expect(packageJson.scripts.dev).toBe("vite");
     expect(packageJson.scripts.preview).toBe("vite preview");
@@ -542,15 +542,17 @@ describe("frontend verification gate", () => {
     expect(packageJson.browserslist).toBeUndefined();
   });
 
-  test("frontend CI runs one canonical offline gate on exact supported Node versions", () => {
+  test("frontend CI runs one canonical offline gate on the Node 26 version from .nvmrc", () => {
     expect(fs.existsSync(frontendWorkflowPath)).toBe(true);
 
     const workflow = fs.readFileSync(frontendWorkflowPath, "utf8");
+    const nodeMajor = fs.readFileSync(path.join(projectRoot, ".nvmrc"), "utf8");
+    expect(nodeMajor.trim()).toBe("26");
+    expect(workflow).toMatch(/^\s*node-version-file: \.nvmrc\s*$/m);
+    expect(workflow).not.toMatch(/^\s*(matrix|node-version):/m);
 
     [
       "fetch-depth: 0",
-      'node-version: ["22.13.0", "24.0.0"]',
-      "node-version: $" + "{{ matrix.node-version }}",
       "run: npm ci",
       "run: npx --no-install playwright install --with-deps chromium",
       "run: npm run verify:design-ready",

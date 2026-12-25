@@ -232,7 +232,7 @@ suppression.
 
 U23 pins dependency-cruiser 18.2.0, Knip 6.33.0, Stylelint 17.14.1,
 stylelint-config-recommended 18.0.0, and stylelint-config-standard 40.0.0. The
-runtime/compiler floor is Node `^22.13 || ^24`, TypeScript 5.9.3, and ESLint
+toolchain uses Node.js 26.x, TypeScript 5.9.3, and ESLint
 9.39.5 with native flat configuration. TypeScript and PostCSS are direct
 development dependencies; the no-op `web-vitals` runtime package is removed.
 React Router 7.18 replaces the advisory-affected routing runtime. U18 retires
