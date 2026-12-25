@@ -2,7 +2,7 @@
 
 이 저장소는 AI 코딩 도구 두 가지(Claude Code, Codex CLI)에 같은 제한을 둔다. 두 도구는 설정 파일을 따로 읽으므로 같은 규칙이 두 곳에 있다. 이 문서는 어떤 규칙이 어느 파일에 있는지 적는다. 값은 각 파일이 기준이다.
 
-공통 작업 규칙의 원본은 `CLAUDE.md`다. `AGENTS.md`는 Codex용 핵심 규칙과 검증 명령, 행동 지침을 담고 작업별 문서와 `.agents/skills/`를 안내한다. 공통 규칙을 바꾸면 두 파일에 함께 반영한다. 도구별 절차는 해당 안내서에서 관리하고, 아키텍처 문서나 설정 등 원본이 바뀌면 그 내용을 요약한 안내서도 같은 변경에서 갱신한다.
+공통 작업 규칙은 `CLAUDE.md`에만 적는다. `AGENTS.md`는 `CLAUDE.md`를 가리키는 심볼릭 링크라서 Codex도 같은 내용을 읽는다. 한 도구에만 해당하는 규칙은 어느 도구용인지 함께 적는다. PR의 Claude 리뷰 스크립트는 `CLAUDE.md`에 적힌 글을 그대로 읽고 링크나 import를 따라가지 않으므로, 원본은 `CLAUDE.md`로 유지한다. 아키텍처 문서나 설정 등 원본이 바뀌면 그 내용을 요약한 `CLAUDE.md`도 같은 변경에서 갱신한다.
 
 이 저장소에는 파일을 편집한 뒤 ESLint를 실행하거나 응답을 마치기 전에 `npm test`를 실행하는 프로젝트 훅이 없다.
 
@@ -18,6 +18,8 @@
 | PR 절차 스킬(`pr-ai-review`, `pr-description`)                             | `skills/`                                                                                                 | `.codex/` 밖의 `.agents/skills/`               |
 
 Codex 프로필은 두 개다. `airbob-front`가 기본이다. `airbob-front-readonly`는 쓰기와 네트워크까지 막은 리뷰용이고 `pr-ai-review` 스킬이 쓴다.
+
+이 저장소에서 Codex의 기본 승인 정책은 `on-request`다. 샌드박스 권한을 넘어서는 작업은 승인을 요청할 수 있다. 실행 옵션이나 관리 정책에 따라 승인 요청이 제한될 수 있다.
 
 Codex 프로필은 `.agents/`에 쓰지 못한다. `.codex/`처럼 Codex가 기본으로 막는 폴더다.
 
@@ -41,17 +43,15 @@ Codex 프로필은 `.agents/`에 쓰지 못한다. `.codex/`처럼 Codex가 기�
 - **Codex의 `-s`(`--sandbox`) 옵션.** 이 옵션을 주면 프로필 전체가 무시돼 읽기 금지가 풀린다. 프로필은 `-c default_permissions="<이름>"`으로 고른다.
 - **스킬 본문 길이.** Codex는 `$이름`으로 부른 스킬의 `SKILL.md`를 앞 8,000바이트만 넣고, 잘렸다고 알리지 않는다. 그래서 이보다 긴 `.agents/skills/pr-ai-review/SKILL.md`는 첫머리에 파일을 끝까지 읽으라고 적었다. Codex용 스킬을 늘리거나 고칠 때 크기를 확인한다.
 - **설정 파일 보호.** 두 도구는 다음 경로에 쓰기를 제한한다.
-  - Codex 프로필은 `.claude/settings.json`, `.claude/settings.local.json`, `.claude/worktrees`를 읽기 전용으로 둔다. `.codex/`는 Codex가 기본으로 막는다.
+  - Codex 프로필은 `.claude/settings.json`과 `.claude/settings.local.json`을 읽기 전용으로 둔다. `.codex/`는 Codex가 기본으로 막는다.
   - Claude Code가 편집 도구(Edit, Write)로 `.codex/`를 고치려 하면 사용자에게 묻는다(`permissions.ask`). 샌드박스 안의 명령은 `.codex/`에 쓰지 못한다(`sandbox.filesystem.denyWrite`).
   - Claude Code가 샌드박스 밖에서 돌리는 명령은 이 제한을 받지 않는다. 그런 명령은 실행 전에 권한 확인을 거친다. 확인은 사용자가 하고, auto 모드에서는 분류기가 한다.
   - `.claude/`는 Claude Code가 보호 경로로 다룬다. 고치려 하면 기본 모드에서는 사용자에게 묻고, auto 모드에서는 분류기가 판단하고, 권한 우회 모드에서는 묻지 않는다.
 
 ## worktree에서
 
-- 쓰기 제한은 각 도구가 실행된 폴더 기준이다. Codex 프로필은 `.claude/worktrees`를 읽기 전용으로 둬서, 상위 폴더에서 연 세션이 그 안의 worktree를 고치지 못한다. worktree의 파일은 그 worktree에서 연 세션으로 고친다.
-- 상위 폴더에서 연 세션의 셸 명령이 worktree의 `.codex/`를 고치지 못하게 `sandbox.filesystem.denyWrite`에 `.claude/worktrees/*/.codex`를 뒀다.
-- 이 패턴은 macOS에서만 동작한다. Linux에서는 걸리지 않으므로, 상위 폴더에서 연 세션으로 그 안의 worktree를 작업하지 말고 그 worktree에서 세션을 시작한다.
-- 쓰기 금지 때문에 `.codex/`의 파일을 만들거나 지우거나 바꾸는 Git 명령은 Claude Code의 샌드박스 안에서 실패한다. worktree 만들기와 지우기(`git worktree add`, `git worktree remove`), 이 파일들이 서로 다른 브랜치 사이의 전환과 병합이 그렇다. 이런 명령은 샌드박스 밖에서 실행한다.
+- 상위 폴더에서 연 세션에는 `.claude/worktrees/` 아래의 worktree를 따로 보호하는 규칙이 없다. 해당 worktree의 설정을 적용하려면 그 안에서 새 세션을 시작한다.
+- Claude Code의 샌드박스는 프로젝트 루트의 `.codex/`에 쓰지 못한다. 이 폴더의 파일을 변경하는 브랜치 전환이나 병합은 실패할 수 있다.
 - worktree마다 `npm ci`로 `node_modules`를 따로 설치한다. 없거나 다른 체크아웃으로 가는 링크면 샌드박스 안의 테스트가 임시 파일을 쓰지 못해 시작하지 못한다.
 - Codex는 연결된 worktree에서 실제 Git 폴더에 쓰지 못한다. 실제 Git 폴더가 작업 폴더 밖에 있어 프로필이 쓰기를 막는다. 커밋과 fetch는 실패하고, push는 원격에 올린 뒤 로컬의 추적 브랜치 갱신만 실패한다(종료 코드 0, `update_ref failed` 오류).
 

@@ -220,7 +220,7 @@ build success is not evidence for those live checks.
 
 ```bash
 npm run verify:structure
-npm run test:ci:no-cache -- src/verification-gate.test.ts
+npm run test:ci -- src/verification-gate.test.ts
 ```
 
 현재 구조와 디자인 진입은 backend-independent gate로 판정합니다.

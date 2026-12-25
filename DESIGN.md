@@ -7,10 +7,10 @@ wordmark, not with another marketplace's brand color.
 The first design slice covers the global header, search results, listing cards,
 and the top of accommodation detail. The guest-journey slice extends that
 language through booking conditions, server-confirmed quotes, payment handoff
-and recovery, and the guest reservation record. Later routes may keep the
-legacy coral tokens until their redesign phase. This staged adoption is
-deliberate: do not globally remap a legacy token to force an unfinished
-migration.
+and recovery, and the guest reservation record. The shared default `Button`,
+`DatePicker`, and the search cards and map still use the legacy coral tokens.
+This staged adoption is deliberate: do not globally remap a legacy token to
+force an unfinished migration.
 
 ## Principles
 
@@ -39,8 +39,8 @@ migration.
 | Focus          | `--color-focus-visible` / `--focus-ring-visible` | sky 700   | New and redesigned interactive surfaces            |
 
 `--color-brand-coral` and its related aliases remain compatibility tokens for
-routes outside the current slice. New work should choose a purpose-specific
-action or identity token instead.
+those components. New work should choose a purpose-specific action or identity
+token instead.
 
 ## Typography
 
