@@ -19,7 +19,7 @@
 - [ ] 2.8 목록 끝 감지와 조회 오류 복구를 실패 테스트부터 구현한다. `useIntersectionLoadMore`로 한 번에 한 페이지만 이어 읽고, 첫 조회·갱신 실패 시 첫 페이지를, 추가 조회의 응답이 끊기면 기존 카드 아래에서 같은 커서를 다시 시도하는지 검증한다.
 - [ ] 2.9 `tests/e2e/specs`에 아래 시나리오를 브라우저로 재현하는 테스트를 추가한다. 로그인 전 요청 차단, 401 처리, 계정 전환 뒤 늦게 온 응답 차단, PC와 모바일의 탭 이동을 검증하고 `npm run verify:browser` 통과를 확인한다.
 - [ ] 2.10 `docs/architecture/current-frontend-architecture.md`, `docs/architecture/frontend-ownership-matrix.md`, `docs/architecture/frontend-browser-data-inventory.md`에 두 주소와 조회 결과의 담당·보관 범위를 반영한다. 주소에 쿠폰 정보나 커서가 없고 브라우저 영구 저장소를 추가하지 않았는지 대조한다.
-- [ ] 2.11 아래 표를 직접 확인하고 실제 서버와 테스트용 응답을 구분해 결과를 남긴다. CI와 같은 Node 22.13.0 또는 24.0.0에서 `npm run verify`를 실행해 첫 화면과 추가 경로의 압축 크기를 포함한 전체 검사가 통과하는지 확인한다.
+- [ ] 2.11 아래 표를 직접 확인하고 실제 서버와 테스트용 응답을 구분해 결과를 남긴다. CI와 같은 Node.js 버전에서 `npm run verify`를 실행해 첫 화면과 추가 경로의 압축 크기를 포함한 전체 검사가 통과하는지 확인한다.
 
 **브라우저 확인**은 `http://localhost:3000`에서 시작한다. 정상 조회는 필터를 지원하는 서버에서 확인하고, 저장 지연이나 통신 장애는 테스트용 응답으로 재현할 수 있다.
 
