@@ -377,11 +377,23 @@ test("keeps repeated cursor recovery failures below retained cards", async ({
   await expect(cards).toHaveCount(40);
   await cards.last().scrollIntoViewIfNeeded();
   const retry = page.getByRole("button", { name: "다시 시도" });
+  const expectRetryBelowCards = async () => {
+    await expect(cards).toHaveCount(40);
+    await expect(retry).toBeVisible();
+    const lastBottom = await cards
+      .last()
+      .evaluate((card) => card.getBoundingClientRect().bottom);
+    const retryTop = await retry.evaluate(
+      (button) => button.getBoundingClientRect().top,
+    );
+    expect(retryTop).toBeGreaterThanOrEqual(lastBottom);
+  };
+  await expectRetryBelowCards();
   await retry.scrollIntoViewIfNeeded();
   await retry.click();
   await expect.poll(() => queries(api).length).toBe(5);
+  await expectRetryBelowCards();
   await expect(retry).toBeInViewport();
-  await expect(cards).toHaveCount(40);
   await retry.click();
   await expect(cards).toHaveCount(1);
   await expect(retry).toHaveCount(0);
