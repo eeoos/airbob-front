@@ -6,26 +6,6 @@
       "Read(secrets/**)",
       "Read(~/.ssh/**)",
       "Read(~/.aws/**)"
-    ],
-    "ask": ["Edit(.codex/**)"]
-  },
-  "sandbox": {
-    "enabled": true,
-    "filesystem": {
-      "allowWrite": ["/tmp"],
-      "denyWrite": [".codex"],
-      "denyRead": ["~/.ssh", "~/.aws"],
-      "allowRead": [".env.example"]
-    },
-    "network": {
-      "allowedDomains": ["github.com", "api.github.com", "registry.npmjs.org"],
-      "deniedDomains": [
-        "repo.maven.apache.org",
-        "plugins.gradle.org",
-        "plugins-artifacts.gradle.org",
-        "services.gradle.org",
-        "downloads.gradle.org"
-      ]
-    }
+    ]
   }
 }

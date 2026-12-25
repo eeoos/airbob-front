@@ -9,7 +9,7 @@ The backend is a separate `/api/v1` REST service. Its endpoints, fields, cookies
 - Before pushing, run `npm run verify`; it is the same command CI runs. CI does not cover the real backend, the Toss sandbox, or deployment.
 - `test:local:preflight`, `test:local:core`, `test:local:toss`, `verify:local*`, `smoke:frontend*`, and `verify:live-integration` need a real local/live backend plus fixtures and credentials that are not in this repository. Do not invoke `playwright.local-integration.config.ts` directly; only the npm runners are supported. See `docs/qa/frontend-architecture-smoke.ko.md`.
 - The bundle size that `test:public-config-build` measures depends on the Node version: Node 26 measured about 200 gzip bytes less than Node 22, enough for a local pass to fail in CI when the budget is tight. Measure with a Node version [CI uses](./.github/workflows/frontend.yml) before pushing a change to code loaded on first paint.
-- Run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`. In the agent sandbox they exit 1 with no output from the repository root, where the CLI auto-loads the `.env*` files that agents may not read. Pass `..` to `init` and run it outside the sandbox, which blocks writes to the skill folders: `(cd openspec && openspec init ..)`.
+- Run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`, to avoid loading `.env*` files from the repository root. Use `(cd openspec && openspec init ..)` for initialization. It needs write access to the skill folders.
 
 ## Architecture
 
@@ -44,6 +44,7 @@ Follow the [payment recovery rules](./docs/architecture/current-frontend-archite
 - Do not mix visual redesign with ownership/structure changes in one unit of work.
 - When the production import graph or an owner changes, update `docs/architecture/current-frontend-architecture.md` and `docs/architecture/frontend-ownership-matrix.md` in the same change.
 - Update the [browser data inventory](./docs/architecture/frontend-browser-data-inventory.md#change-rule) when adding browser storage, URL fields, artifacts or public configuration.
+- Do not read or print the contents of `.env`, `.env.*`, `secrets/`, `~/.ssh/`, or `~/.aws/`. Use `.env.example` for public configuration examples when tool permissions allow.
 - Keep QA credentials, fixture identifiers, payment keys, and transaction values out of files, docs, and commits. This repository is public.
 
 ## Skills

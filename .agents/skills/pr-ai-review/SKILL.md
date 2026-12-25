@@ -13,7 +13,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
 
 **리뷰어의 계열:** PR 전 리뷰어는 작성자와 같은 Codex다. 대화 기록이 없는 새 세션으로 돌려 작성자의 맥락을 넘기지 않는다. 작성자와 다른 AI의 확인은 PR 후 Claude 리뷰가 맡는다(2026-12-14 결정). Claude 리뷰가 Codex가 놓친 지적(기록 파일의 "2단계 추가 발견")을 자주 찾으면, PR 전 리뷰어를 Claude로 바꿀지 사용자와 다시 정한다.
 
-**Git 쓰기:** 연결된 worktree에서는 기본 프로필이 Git 폴더 쓰기를 막는다(`docs/development/agent-settings.md`의 "worktree에서"). `git add`, `git commit`, `git fetch`, `git push`처럼 Git 폴더에 쓰는 명령은 그때 샌드박스 밖 실행 승인을 받아 실행한다.
+**Git 쓰기:** 연결된 worktree의 실제 Git 폴더는 작업 폴더 밖에 있다. 현재 샌드박스가 그곳에 쓰기를 막을 때만 Git 명령에 필요한 승인을 요청한다.
 
 이 파일은 Codex용이다. 같은 절차의 Claude Code용이 `.claude/skills/pr-ai-review/SKILL.md`에 있다. 규칙을 바꾸면 둘 다 고친다.
 
@@ -26,12 +26,12 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - `git diff --stat <base>...HEAD`로 확인한다.
    - 문서(`docs/`, `*.md`)만 바뀌었으면 건너뛰고, PR 본문에 "문서만 바뀌어 생략"이라고 쓴다. 단 에이전트 규칙(`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`)과 리뷰 기준(`docs/development/code-review.md`)은 문서로 보지 않는다.
 2. **Codex를 실행한다.**
-   - 샌드박스 밖 실행 승인을 요청해 실행한다. 리뷰용 `codex exec`는 OpenAI 접속과 `~/.codex` 쓰기가 필요한데, 이 세션의 프로필(`airbob-front`)은 둘 다 허용하지 않는다.
+   - 저장소 루트에서 실행한다. 리뷰를 시작하는 `codex exec`에는 OpenAI 접속과 `~/.codex` 쓰기가 필요하다. 리뷰 중 실행하는 명령에는 아래 읽기 전용 프로필을 적용한다.
    - 몇 분 걸린다. 끝날 때까지 기다리고, 시작과 끝 시각을 적는다.
 
    ```
    mkdir -p .cache/review
-   codex exec -c default_permissions="airbob-front-readonly" --ephemeral -c service_tier="priority" -o .cache/review/codex-<head 8자리>.md - <<'PROMPT'
+   codex exec -c "$(cat .codex/review.toml)" -c default_permissions="airbob-front-readonly" --ephemeral -c service_tier="priority" -o .cache/review/codex-<head 8자리>.md - <<'PROMPT'
    <지시문>
    PROMPT
    ```
@@ -43,7 +43,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
      - "동작 변경은 ~뿐이다", "~는 안전하다" 같은 단정은 쓰지 않는다. 확인이 필요하면 "~인지 확인하라"로 맡긴다.
      - 사용자 결정이나 선호는 쓰지 않는다. Codex가 저장소에서 확인할 수 없는 근거다. 이전 결정과 부딪히는 지적도 A.3의 기준으로 판정한다.
    - 출력은 `.cache/review/`에 둔다. `.gitignore`가 무시하는 폴더다. `build/`는 `npm run build`가 비우므로 쓰지 않는다.
-   - `-c default_permissions="airbob-front-readonly"`는 `.codex/config.toml`에 정의한 읽기 전용 프로필이다(사용자 결정, 2026-12-13). 쓰기와 네트워크를 막고, `.env` 파일과 `secrets/`, `~/.ssh`, `~/.aws` 읽기도 막는다. `-s read-only`는 쓰지 않는다. `-s`를 주면 Codex가 프로필을 무시해 `.env`가 읽힌다.
+   - 리뷰할 때만 `.codex/review.toml`을 `-c`로 불러오고 `default_permissions`로 `airbob-front-readonly`를 선택한다. 쓰기와 네트워크를 막고, `.env` 파일과 `secrets/`, `~/.ssh`, `~/.aws` 읽기도 막는다. `-s read-only`는 쓰지 않는다. `-s`를 주면 Codex가 프로필을 무시해 `.env`가 읽힌다.
    - `-c service_tier="priority"`는 Fast 등급이다. 빠른 대신 사용량이 더 든다. 2026-12-31까지는 Codex 리뷰를 Fast로 돌린다(사용자 결정, 2026-12-13). 그 뒤에도 쓸지는 사용자에게 확인한다. 재리뷰와 넘김·오탐 근거 확인(A.4)에도 붙인다.
    - `codex exec review --commit`은 지시문과 함께 쓸 수 없다. 그래서 일반 `exec`를 쓴다.
    - 지시문은 인용한 heredoc(`<<'PROMPT'`)으로 표준 입력에 넘긴다. `codex exec`는 지시문 자리의 `-`를 보고 표준 입력에서 읽는다. 큰따옴표 인자로 넘기면 셸이 지시문의 백틱을 명령으로 실행해, 범위 표기가 사라지고 `git log`와 `git diff` 출력이 지시문에 들어간다.
@@ -145,7 +145,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - 실행이 취소(cancelled)되면 미완료로 보고 라벨로 다시 돌린다. 같은 PR의 리뷰 요청이 겹치면(예: 리뷰가 도는 동안 라벨을 다시 붙임) 대기 중이던 리뷰가 새 요청으로 바뀌며 취소될 수 있다.
 2. **결과를 읽는다.** 판정에 쓰는 리뷰 본문은 PR 댓글이 아니라 **기다린 리뷰 실행의 로그**에서 읽는다.
    - 이유: 로그는 main의 워크플로가 남겨 PR이 손댈 수 없다. 반면 PR의 워크플로는 같은 마커와 실행 ID를 넣은 댓글을 `github-actions[bot]` 이름으로 달 수 있다. 댓글(`<!-- airbob-claude-review -->`로 시작, 인라인 댓글 없음)은 사람이 보는 사본이다.
-   - 로그는 `api.github.com`이 넘겨주는 `results-receiver.actions.githubusercontent.com`에서 받는다. 기본 프로필(`airbob-front`)은 이 주소를 막으므로(`Forbidden`), `gh run view --log`는 샌드박스 밖 실행 승인을 받아 실행한다.
+   - `gh run view --log`는 `api.github.com`이 넘겨주는 `results-receiver.actions.githubusercontent.com`에서 로그를 받는다. 현재 샌드박스가 이 주소를 막을 때만 샌드박스 밖 실행 승인을 요청한다.
    - 스크립트는 응답을 받으면 토큰 수를 출력하고, 리뷰 본문을 마커부터 `::***::` 줄(워크플로 명령을 다시 켠 줄)까지 출력한 뒤 게시한다.
 
      ```

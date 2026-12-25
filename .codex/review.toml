@@ -1,0 +1,27 @@
+permissions.airbob-front-readonly = {
+  description = "Read-only; .env files, secrets/, ~/.ssh and ~/.aws are unreadable.",
+  extends = ":read-only",
+  filesystem = {
+    "~/.ssh" = "deny",
+    "~/.aws" = "deny",
+    ":workspace_roots" = {
+      "**/.env" = "deny",
+      "**/.env." = "deny",
+      "**/.env.[!e]*" = "deny",
+      "**/.env.e" = "deny",
+      "**/.env.e[!x]*" = "deny",
+      "**/.env.ex" = "deny",
+      "**/.env.ex[!a]*" = "deny",
+      "**/.env.exa" = "deny",
+      "**/.env.exa[!m]*" = "deny",
+      "**/.env.exam" = "deny",
+      "**/.env.exam[!p]*" = "deny",
+      "**/.env.examp" = "deny",
+      "**/.env.examp[!l]*" = "deny",
+      "**/.env.exampl" = "deny",
+      "**/.env.exampl[!e]*" = "deny",
+      "**/.env.example?*" = "deny",
+      "**/secrets/**" = "deny",
+    },
+  },
+}
