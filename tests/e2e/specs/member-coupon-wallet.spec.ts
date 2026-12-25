@@ -225,16 +225,31 @@ test("retries the lost history cursor below 20 retained cards and stops at the e
 }) => {
   session.authenticate();
   const cursor = "next+/page==";
-  api.register("GET", path, ({ query }) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.register("GET", path, async ({ query }) => {
     if (!new Map(query).has("cursor")) return couponPage(rows("USED"), cursor);
-    return queries(api).length === 2
-      ? apiResponseLost()
-      : couponPage([{ ...fixed, coupon_id: 21, status: "EXPIRED" }]);
+    if (queries(api).length === 2) {
+      await pending;
+      return apiResponseLost();
+    }
+    return couponPage([{ ...fixed, coupon_id: 21, status: "EXPIRED" }]);
   });
   await page.goto(history);
   const cards = page.getByRole("article");
   await expect(cards).toHaveCount(20);
   await cards.last().scrollIntoViewIfNeeded();
+  const progress = page.getByText("쿠폰을 더 불러오는 중입니다.");
+  await expect(progress).toBeVisible();
+  const lastBottom = await cards
+    .last()
+    .evaluate((card) => card.getBoundingClientRect().bottom);
+  expect(
+    await progress.evaluate((message) => message.getBoundingClientRect().top),
+  ).toBeGreaterThanOrEqual(lastBottom);
+  release();
   const retry = page.getByRole("button", { name: "다시 시도" });
   await expect(retry).toBeVisible();
   await expect(cards).toHaveCount(20);
