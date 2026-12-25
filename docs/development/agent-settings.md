@@ -20,12 +20,26 @@ Claude Code 샌드박스에서는 읽기 거부 규칙이 `npm run verify`의 �
 
 ## 리뷰 프로필 사용법
 
-Codex CLI 0.180.0은 `[permissions]`를 정의하고 기본 프로필과 샌드박스 모드를 모두 생략하면 시작하지 못한다. 그래서 리뷰 설정은 별도 파일에 둔다. 두 리뷰 스킬은 저장소 루트에서 `-c "$(cat .codex/review.toml)" -c default_permissions="airbob-front-readonly"`로 프로필을 정의하고 선택한다. 첫 번째 `-c`가 하나의 설정을 받으므로 파일에는 `permissions.airbob-front-readonly` 항목 하나만 둔다.
+Codex CLI 0.180.0은 `[permissions]`를 정의하고 기본 프로필과 샌드박스 모드를 모두 생략하면 시작하지 못한다. 그래서 리뷰 설정은 별도 파일에 둔다. 첫 번째 `-c`가 하나의 설정을 받으므로 파일에는 `permissions.airbob-front-readonly` 항목 하나만 둔다.
 
-리뷰 명령은 `pr-ai-review` 스킬에 있다. `-s read-only`로 바꾸면 프로젝트의 민감정보 거부 패턴이 빠진다. 모델 호출 없이 리뷰 프로필을 확인하려면 저장소 루트에서 다음 명령을 실행한다.
+두 `pr-ai-review` 스킬은 리뷰 대상이 자기 권한을 바꾸지 못하도록 PR 대상 브랜치에서 프로필을 읽는다. 재리뷰에서도 출처를 유지한다. `-s read-only`로 바꾸면 프로젝트의 민감정보 거부 패턴이 빠진다.
+
+저장소 루트에서 아래 명령으로 모델 호출 없이 권한을 확인한다. `origin/main`은 실제 PR 대상 브랜치로 바꾼다. 프로필을 처음 추가하는 PR에서는 파일 내용을 먼저 검토하고 해당 커밋의 전체 SHA를 넣는다. 빈 파일로 공개 예시의 읽기 허용, 민감 경로의 읽기 거부와 쓰기 거부를 확인한다. 종료 코드가 0이어야 한다.
 
 ```sh
-codex sandbox -c "$(cat .codex/review.toml)" -P airbob-front-readonly -- test -r package.json
+(
+  set -e
+  review_profile=$(git show origin/main:.codex/review.toml)
+  mkdir -p .cache/review
+  probe=$(mktemp -d .cache/review/permissions.XXXXXXXX)
+  trap 'rm -rf -- "$probe"' EXIT
+  mkdir "$probe/secrets"
+  touch "$probe/.env.example" "$probe/.env" "$probe/.env.probe" "$probe/secrets/probe"
+  codex sandbox -c "$review_profile" -c default_permissions="airbob-front-readonly" -- sh -c '
+    test -r "$1/.env.example" && test ! -w "$1/.env.example" &&
+    test ! -r "$1/.env" && test ! -r "$1/.env.probe" && test ! -r "$1/secrets/probe"
+  ' sh "$probe"
+)
 ```
 
 ## 설정을 바꿀 때

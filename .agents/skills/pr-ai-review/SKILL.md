@@ -27,11 +27,16 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - 문서(`docs/`, `*.md`)만 바뀌었으면 건너뛰고, PR 본문에 "문서만 바뀌어 생략"이라고 쓴다. 단 에이전트 규칙(`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`)과 리뷰 기준(`docs/development/code-review.md`)은 문서로 보지 않는다.
 2. **Codex를 실행한다.**
    - 저장소 루트에서 실행한다. 리뷰를 시작하는 `codex exec`에는 OpenAI 접속과 `~/.codex` 쓰기가 필요하다. 리뷰 중 실행하는 명령에는 아래 읽기 전용 프로필을 적용한다.
+   - 현재 샌드박스가 OpenAI 접속이나 `~/.codex` 쓰기를 막을 때만 리뷰 시작에 필요한 승인을 요청한다. 리뷰어의 읽기 전용 프로필은 유지한다.
+   - 프로필은 PR 대상 브랜치의 커밋에서 읽는다. 아래 `origin/main`은 A.1의 실제 대상 브랜치로 바꾼다. 재리뷰에서 비교 범위가 바뀌어도 프로필 출처는 그대로 둔다.
+   - `git diff <대상 브랜치>...HEAD -- .codex/review.toml`에 변경이 있으면 실행 전에 사용자에게 알린다. 대상 브랜치에 파일이 없는 최초 도입 PR에서만 추가한 파일과 [권한 검사](../../../docs/development/agent-settings.md#리뷰-프로필-사용법)를 확인하고 아래 `origin/main` 대신 검사한 커밋의 전체 SHA를 쓴다. 프로필을 읽거나 확인하지 못하면 리뷰를 중단한다.
    - 몇 분 걸린다. 끝날 때까지 기다리고, 시작과 끝 시각을 적는다.
 
    ```
-   mkdir -p .cache/review
-   codex exec -c "$(cat .codex/review.toml)" -c default_permissions="airbob-front-readonly" --ephemeral -c service_tier="priority" -o .cache/review/codex-<head 8자리>.md - <<'PROMPT'
+   mkdir -p .cache/review &&
+   review_profile=$(git show origin/main:.codex/review.toml) &&
+   review_head=$(git rev-parse --short=8 HEAD) &&
+   codex exec -c "$review_profile" -c default_permissions="airbob-front-readonly" --ephemeral -c service_tier="priority" -o ".cache/review/codex-$review_head.md" - <<'PROMPT'
    <지시문>
    PROMPT
    ```
