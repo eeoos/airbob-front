@@ -12,8 +12,9 @@ export interface CouponWalletPanelProps {
   readonly filter: WalletFilter;
   readonly isLoading: boolean;
   readonly isFetching: boolean;
+  readonly isRetrying: boolean;
   readonly isError: boolean;
-  readonly errorAtTop: boolean;
+  readonly feedbackAtTop: boolean;
   readonly hasNext: boolean;
   readonly loadMore: () => void;
   readonly retry: () => void;
@@ -27,8 +28,9 @@ export function CouponWalletPanel({
   filter,
   isLoading,
   isFetching,
+  isRetrying,
   isError,
-  errorAtTop,
+  feedbackAtTop,
   refresh,
   hasNext,
   loadMore,
@@ -42,13 +44,34 @@ export function CouponWalletPanel({
     onLoadMore: loadMore,
     rootMargin: "200px 0px",
   });
-  const failure = isError && !isFetching && (
-    <div className={styles.error} {...stateViewRecipes.retryableError}>
-      <p>쿠폰을 불러오지 못했어요.</p>
-      <Button variant="secondary" onClick={retry}>
+  const showRetry = isRetrying || (isError && !isFetching);
+  const feedback = showRetry ? (
+    <div className={styles.error}>
+      <p
+        {...(isFetching
+          ? stateViewRecipes.loading
+          : stateViewRecipes.retryableError)}
+      >
+        {isRetrying ? "쿠폰을 불러오는 중입니다." : "쿠폰을 불러오지 못했어요."}
+      </p>
+      <Button
+        variant="secondary"
+        aria-disabled={isRetrying}
+        onClick={isRetrying ? undefined : retry}
+      >
         다시 시도
       </Button>
     </div>
+  ) : (
+    isFetching && (
+      <p className={styles.message} {...stateViewRecipes.loading}>
+        {isLoading
+          ? "쿠폰을 불러오는 중입니다."
+          : feedbackAtTop
+            ? "쿠폰 목록을 갱신하는 중입니다."
+            : "쿠폰을 더 불러오는 중입니다."}
+      </p>
+    )
   );
   return (
     <section>
@@ -74,19 +97,12 @@ export function CouponWalletPanel({
           방금 받은 쿠폰은 표시되기까지 시간이 걸릴 수 있어요.
         </p>
       )}
-      {errorAtTop && failure}
+      {feedbackAtTop && feedback}
       <div className={styles.cards}>
         {coupons.map((coupon) => (
           <CouponCard key={coupon.id} coupon={coupon} queriedAt={queriedAt} />
         ))}
       </div>
-      {isFetching && (
-        <p className={styles.message} {...stateViewRecipes.loading}>
-          {isLoading
-            ? "쿠폰을 불러오는 중입니다."
-            : "쿠폰 목록을 갱신하는 중입니다."}
-        </p>
-      )}
       {!isLoading && !isFetching && !isError && coupons.length === 0 && (
         <p className={styles.message} {...stateViewRecipes.empty}>
           {filter === "CURRENT"
@@ -94,7 +110,7 @@ export function CouponWalletPanel({
             : "사용 완료하거나 만료된 쿠폰이 없어요."}
         </p>
       )}
-      {!errorAtTop && failure}
+      {!feedbackAtTop && feedback}
       {hasNext && (
         <div className={styles.end} ref={loadMoreRef} aria-hidden="true" />
       )}

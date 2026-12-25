@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { isAppError } from "../../../platform/http/errors";
 import {
   createSessionQueryMeta,
@@ -49,6 +50,20 @@ export function useCouponWallet(
   filter: WalletFilter,
 ) {
   const client = useQueryClient();
+  // 같은 첫 페이지 요청도 새로고침과 하단 복구에서 안내 위치가 다르다.
+  const [action, setAction] = useState<{
+    filter: WalletFilter;
+    scope: SessionQueryScope;
+    kind: "next" | "retry-top" | "retry-bottom";
+  }>();
+  if (
+    action &&
+    (action.filter !== filter ||
+      action.scope.epoch !== scope.epoch ||
+      action.scope.subject !== scope.subject)
+  ) {
+    setAction(undefined);
+  }
   const meta = createSessionQueryMeta(scope);
   const options = {
     queryKey: ["coupons", "wallet", meta, filter, walletPageSize] as const,
@@ -76,10 +91,12 @@ export function useCouponWallet(
     },
   });
 
-  const refresh = () => {
-    if (scope.subject !== null) void query.refetch({ cancelRefetch: false });
+  const refresh = (retry = false) => {
+    if (scope.subject === null || query.isFetching) return;
+    setAction(retry ? { filter, scope, kind: "retry-top" } : undefined);
+    void query.refetch({ cancelRefetch: false });
   };
-  const readFromEnd = (mode: "next" | "restart") => {
+  const readFromEnd = () => {
     const list = query.data;
     const cursor = list?.nextCursor;
     if (
@@ -88,13 +105,17 @@ export function useCouponWallet(
       client.getQueryData(options.queryKey) !== list
     )
       return;
+    const restart = query.isError && !(query.error instanceof NextPageError);
+    setAction({
+      filter,
+      scope,
+      kind: query.isError ? "retry-bottom" : "next",
+    });
     void client
       .fetchQuery({
         ...options,
         queryFn: ({ signal }) =>
-          mode === "restart"
-            ? readFirst(signal)
-            : readNext(filter, list, cursor, signal),
+          restart ? readFirst(signal) : readNext(filter, list, cursor, signal),
       })
       .catch(() => {
         // 같은 키를 구독하는 useQuery가 실패 원인과 재시도 위치를 제공한다.
@@ -108,17 +129,17 @@ export function useCouponWallet(
     hasNext: Boolean(query.data?.nextCursor),
     isLoading: query.isPending,
     isFetching: query.isFetching,
+    isRetrying:
+      query.isFetching &&
+      (action?.kind === "retry-top" || action?.kind === "retry-bottom"),
     isError: query.isError,
-    errorAtTop,
+    feedbackAtTop: query.isFetching
+      ? !action || action.kind === "retry-top"
+      : errorAtTop,
     loadMore: () => {
-      if (!query.isError) readFromEnd("next");
+      if (!query.isError) readFromEnd();
     },
-    retry: errorAtTop
-      ? refresh
-      : () =>
-          readFromEnd(
-            query.error instanceof NextPageError ? "next" : "restart",
-          ),
-    refresh,
+    retry: errorAtTop ? () => refresh(true) : readFromEnd,
+    refresh: () => refresh(),
   };
 }

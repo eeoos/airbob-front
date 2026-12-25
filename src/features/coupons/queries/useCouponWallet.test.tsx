@@ -280,6 +280,26 @@ describe("useCouponWallet", () => {
     ]);
   });
 
+  it("drops the bottom retry indicator when the selected tab changes", async () => {
+    const pending = () => new Promise<WalletPage>(() => {});
+    vi.spyOn(couponApi, "getWalletPage")
+      .mockResolvedValueOnce(page(1, "next"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockImplementation(pending);
+    const { result, rerender } = setup();
+    await waitFor(() => expect(result.current.hasNext).toBe(true));
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.isRetrying).toBe(true));
+    expect(result.current.feedbackAtTop).toBe(false);
+    rerender({ scope, filter: "HISTORY" });
+    expect(result.current.isFetching).toBe(true);
+    expect(result.current.isRetrying).toBe(false);
+    expect(result.current.feedbackAtTop).toBe(true);
+    expect(result.current.coupons).toEqual([]);
+  });
+
   it("reports an offline first read and waits for an explicit retry", async () => {
     const wasOnline = onlineManager.isOnline();
     const get = vi

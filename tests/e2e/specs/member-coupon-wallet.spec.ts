@@ -288,6 +288,35 @@ test("requires login, retries the first read, then drops cards on a 401 during p
   expect(queries(api)).toHaveLength(3);
 });
 
+test("keeps keyboard focus through another failed first read", async ({
+  api,
+  page,
+  session,
+}) => {
+  session.authenticate();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.register("GET", path, async () => {
+    if (queries(api).length > 1) await pending;
+    return apiFailure(503, "C003", "일시 오류");
+  });
+  await page.goto(current);
+  const retry = page.getByRole("button", { name: "다시 시도" });
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("쿠폰을 불러오는 중입니다.")).toBeInViewport();
+  await expect(retry).toBeFocused();
+  await expect(retry).toBeDisabled();
+  await page.keyboard.press("Enter");
+  release();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(retry).toBeEnabled();
+  await expect(retry).toBeFocused();
+  expect(queries(api)).toHaveLength(2);
+});
+
 test("rejects a late wallet response from the previous account", async ({
   api,
   page,
@@ -328,11 +357,18 @@ test("shows refresh failure beside the refresh button above a long wallet", asyn
   session,
 }) => {
   session.authenticate();
-  api.register("GET", path, ({ query }) => {
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.register("GET", path, async ({ query }) => {
     if (new Map(query).has("cursor")) return couponPage(secondPage);
     if (queries(api).length === 1)
       return couponPage(rows("AVAILABLE"), "second");
-    if (queries(api).length === 3) return apiFailure(503, "C003", "일시 오류");
+    if (queries(api).length === 3) {
+      await pending;
+      return apiFailure(503, "C003", "일시 오류");
+    }
     return couponPage([fixed]);
   });
   await page.goto(current);
@@ -342,6 +378,10 @@ test("shows refresh failure beside the refresh button above a long wallet", asyn
   await expect(cards).toHaveCount(40);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole("button", { name: "새로고침" }).click();
+  await expect(
+    page.getByText("쿠폰 목록을 갱신하는 중입니다."),
+  ).toBeInViewport();
+  release();
   const retry = page.getByRole("button", { name: "다시 시도" });
   await expect(retry).toBeInViewport();
   await expect(cards).toHaveCount(40);
@@ -390,11 +430,14 @@ test("keeps repeated cursor recovery failures below retained cards", async ({
   };
   await expectRetryBelowCards();
   await retry.scrollIntoViewIfNeeded();
-  await retry.click();
+  await retry.focus();
+  await page.keyboard.press("Enter");
   await expect.poll(() => queries(api).length).toBe(5);
+  await expect(page.getByRole("alert")).toBeVisible();
   await expectRetryBelowCards();
   await expect(retry).toBeInViewport();
-  await retry.click();
+  await expect(retry).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(cards).toHaveCount(1);
   await expect(retry).toHaveCount(0);
   expect(queries(api).map((q) => q.cursor)).toEqual([
