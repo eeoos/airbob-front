@@ -1,16 +1,13 @@
-import type { Query } from "@tanstack/react-query";
 import {
   createSessionQueryMeta,
   type SessionQueryScope,
 } from "../../../../platform/query/sessionScope";
 import { accommodationDetailApi as defaultAccommodationDetailApi } from "../api/accommodationDetailApi";
 import { accommodationAvailabilityApi as defaultAccommodationAvailabilityApi } from "../api/accommodationAvailabilityApi";
-import { accommodationCouponApi as defaultAccommodationCouponApi } from "../api/couponApi";
 import type { AccommodationDetail } from "../model/accommodationDetail";
 import type { AccommodationAvailability } from "../model/accommodationAvailability";
 import type { AccommodationAvailabilityApiPort } from "../ports/accommodationAvailabilityApiPort";
 import type { AccommodationDetailApiPort } from "../ports/accommodationDetailApiPort";
-import type { AccommodationCouponApiPort } from "../ports/couponApiPort";
 import { accommodationReadQueryKeys } from "./queryKeys";
 
 export interface AccommodationDetailQueryOptions {
@@ -77,41 +74,6 @@ export const createAccommodationAvailabilityQueryOptions = (
       ? resource
       : null,
   meta: createSessionQueryMeta(scope),
-  retry: false as const,
-  throwOnError: false as const,
-});
-
-export interface CouponQueryOptions {
-  readonly scope: SessionQueryScope;
-  readonly enabled?: boolean;
-}
-
-export const createCouponCampaignsQueryOptions = (
-  { scope, enabled = true }: CouponQueryOptions,
-  api: AccommodationCouponApiPort = defaultAccommodationCouponApi,
-) => ({
-  queryKey: accommodationReadQueryKeys.couponCampaigns(scope),
-  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
-    api.getCampaigns({ signal }),
-  enabled: enabled && scope.subject !== null,
-  meta: createSessionQueryMeta(scope),
-  refetchOnReconnect: (query: Pick<Query, "state">) =>
-    query.state.status === "error",
-  retry: false as const,
-  throwOnError: false as const,
-});
-
-export const createMemberCouponsQueryOptions = (
-  { scope, enabled = true }: CouponQueryOptions,
-  api: AccommodationCouponApiPort = defaultAccommodationCouponApi,
-) => ({
-  queryKey: accommodationReadQueryKeys.memberCoupons(scope),
-  queryFn: ({ signal }: { readonly signal: AbortSignal }) =>
-    api.getMyCoupons({ signal }),
-  enabled: enabled && scope.subject !== null,
-  meta: createSessionQueryMeta(scope),
-  staleTime: 0,
-  refetchOnMount: "always" as const,
   retry: false as const,
   throwOnError: false as const,
 });

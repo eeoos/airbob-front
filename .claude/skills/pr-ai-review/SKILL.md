@@ -20,12 +20,18 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
    - `git diff --stat <base>...HEAD`로 확인한다.
    - 문서(`docs/`, `*.md`)만 바뀌었으면 건너뛰고, PR 본문에 "문서만 바뀌어 생략"이라고 쓴다. 단 에이전트 규칙(`CLAUDE.md`, `AGENTS.md`, `.claude/`, `.agents/`)과 리뷰 기준(`docs/development/code-review.md`)은 문서로 보지 않는다.
 2. **Codex를 실행한다.**
-   - Claude 샌드박스 밖에서 실행한다(`dangerouslyDisableSandbox`). 네트워크와 `~/.codex`가 필요하다.
+   - 저장소 루트에서 실행한다. 리뷰를 시작하는 `codex exec`에는 OpenAI 접속과 `~/.codex` 쓰기가 필요하다. 리뷰 중 실행하는 명령에는 아래 읽기 전용 프로필을 적용한다.
+   - 현재 샌드박스가 OpenAI 접속이나 `~/.codex` 쓰기를 막을 때만 리뷰 시작에 필요한 승인을 요청한다. 리뷰어의 읽기 전용 프로필은 유지한다.
+   - 프로필은 PR 대상 브랜치의 커밋에서 읽는다. 아래 `origin/main`은 A.1의 실제 대상 브랜치로 바꾼다. 재리뷰에서 비교 범위가 바뀌어도 프로필 출처는 그대로 둔다.
+   - `git diff <대상 브랜치>...HEAD -- .codex/review.toml`에 변경이 있으면 실행 전에 사용자에게 알린다. 추가·수정한 프로필의 내용을 검토한 뒤 해당 커밋의 전체 SHA로 모델 호출 없는 [권한 검사](../../../docs/development/agent-settings.md#리뷰-프로필-사용법)를 별도로 실행한다.
+   - 기존 프로필을 수정한 PR도 실제 리뷰에는 대상 브랜치의 프로필을 쓴다. 대상 브랜치에 파일이 없는 최초 도입 PR에서만 아래 `origin/main` 대신 검사한 커밋의 전체 SHA를 쓴다. 프로필을 읽거나 확인하지 못하면 리뷰를 중단한다.
    - 몇 분 걸리므로 백그라운드로 돌리고, 시작과 끝 시각을 적는다.
 
    ```
-   mkdir -p .cache/review
-   codex exec -c default_permissions="airbob-front-readonly" --ephemeral -c service_tier="priority" -o .cache/review/codex-<head 8자리>.md - <<'PROMPT'
+   mkdir -p .cache/review &&
+   review_profile=$(git show origin/main:.codex/review.toml) &&
+   review_head=$(git rev-parse --short=8 HEAD) &&
+   codex exec -c "$review_profile" -c default_permissions="airbob-front-readonly" --ephemeral -c service_tier="priority" -o ".cache/review/codex-$review_head.md" - <<'PROMPT'
    <지시문>
    PROMPT
    ```
@@ -37,7 +43,7 @@ description: AI 코드 리뷰 절차. 코드가 바뀐 PR을 push하기 전에 C
      - "동작 변경은 ~뿐이다", "~는 안전하다" 같은 단정은 쓰지 않는다. 확인이 필요하면 "~인지 확인하라"로 맡긴다.
      - 사용자 결정이나 선호는 쓰지 않는다. Codex가 저장소에서 확인할 수 없는 근거다. 이전 결정과 부딪히는 지적도 A.3의 기준으로 판정한다.
    - 출력은 `.cache/review/`에 둔다. `.gitignore`가 무시하는 폴더다. `build/`는 `npm run build`가 비우므로 쓰지 않는다.
-   - `-c default_permissions="airbob-front-readonly"`는 `.codex/config.toml`에 정의한 읽기 전용 프로필이다(사용자 결정, 2026-12-13). 쓰기와 네트워크를 막고, `.env` 파일과 `secrets/`, `~/.ssh`, `~/.aws` 읽기도 막는다. `-s read-only`는 쓰지 않는다. `-s`를 주면 Codex가 프로필을 무시해 `.env`가 읽힌다.
+   - 리뷰할 때만 `.codex/review.toml`을 `-c`로 불러오고 `default_permissions`로 `airbob-front-readonly`를 선택한다. 쓰기와 네트워크를 막고, `.env` 파일과 `secrets/`, `~/.ssh`, `~/.aws` 읽기도 막는다. `-s read-only`는 쓰지 않는다. `-s`를 주면 Codex가 프로필을 무시해 `.env`가 읽힌다.
    - `-c service_tier="priority"`는 Fast 등급이다. 빠른 대신 사용량이 더 든다. 2026-12-31까지는 Codex 리뷰를 Fast로 돌린다(사용자 결정, 2026-12-13). 그 뒤에도 쓸지는 사용자에게 확인한다. 재리뷰와 넘김·오탐 근거 확인(A.4)에도 붙인다.
    - `codex exec review --commit`은 지시문과 함께 쓸 수 없다. 그래서 일반 `exec`를 쓴다.
    - 지시문은 인용한 heredoc(`<<'PROMPT'`)으로 표준 입력에 넘긴다. `codex exec`는 지시문 자리의 `-`를 보고 표준 입력에서 읽는다. 큰따옴표 인자로 넘기면 셸이 지시문의 백틱을 명령으로 실행해, 범위 표기가 사라지고 `git log`와 `git diff` 출력이 지시문에 들어간다.

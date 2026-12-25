@@ -1,6 +1,6 @@
-import couponCampaignContract from "../../../src/features/accommodations/detail/api/__fixtures__/coupon-campaigns.json" with { type: "json" };
-import couponIssueContract from "../../../src/features/accommodations/detail/api/__fixtures__/coupon-issue-status.json" with { type: "json" };
-import memberCouponContract from "../../../src/features/accommodations/detail/api/__fixtures__/member-coupons.json" with { type: "json" };
+import couponCampaignContract from "../../../src/features/coupons/api/__fixtures__/coupon-campaigns.json" with { type: "json" };
+import couponIssueContract from "../../../src/features/coupons/api/__fixtures__/coupon-issue-status.json" with { type: "json" };
+import memberCouponContract from "../../../src/features/coupons/api/__fixtures__/member-coupons.json" with { type: "json" };
 import type { Page } from "@playwright/test";
 import {
   apiFailure,
@@ -2132,6 +2132,7 @@ test("retains the accepted quote after an edit fails and applies a coupon on ret
   await page.getByRole("button", { name: "예약하기", exact: true }).click();
   await expect(page.getByRole("region", { name: "예약 검토" })).toBeVisible();
   const originalJournal = await readJournal(page);
+  await expect(page.getByRole("link", { name: /쿠폰함/ })).toHaveCount(0);
   await page.getByRole("button", { name: "쿠폰 변경", exact: true }).click();
   const couponDialog = page.getByRole("dialog", { name: "쿠폰 선택" });
   await couponDialog.getByRole("radio", { name: /만원 쿠폰/ }).check();
@@ -2654,7 +2655,8 @@ test("coupon review rechecks usage before saving and preserves the accepted quot
     (coupon) => coupon.status === "AVAILABLE",
   );
   let expired = false;
-  api.register("GET", "/api/v1/members/me/coupons", () =>
+  const memberPath = "/api/v1/members/me/coupons";
+  api.register("GET", memberPath, () =>
     apiSuccess({
       infos: [{ ...available, status: expired ? "EXPIRED" : "AVAILABLE" }],
     }),
@@ -2665,17 +2667,25 @@ test("coupon review rechecks usage before saving and preserves the accepted quot
     apiSuccess(quoteWire(), 201),
   );
   await page.goto(detailPath);
+  await expect(page.getByRole("group", { name: available.name })).toBeVisible();
+  await expect(page.getByRole("link", { name: /쿠폰함/ })).toHaveCount(0);
+  expect(api.matching("GET", memberPath)).toHaveLength(1);
   await page.getByRole("button", { name: "예약하기", exact: true }).click();
   await expect(page.getByRole("region", { name: "예약 검토" })).toBeVisible();
   const originalJournal = await readJournal(page);
   await page.getByRole("button", { name: "쿠폰 변경", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "쿠폰 선택" });
   await dialog.getByRole("radio", { name: new RegExp(available.name) }).check();
+  await expect(page.getByRole("link", { name: /쿠폰함/ })).toHaveCount(0);
+  expect(api.matching("GET", memberPath)).toHaveLength(2);
   expired = true;
   await dialog.getByRole("button", { name: "저장", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText(
     "선택한 쿠폰을 현재 예약에 적용할 수 없습니다",
   );
+  expect(
+    api.matching("GET", memberPath).map((request) => request.query),
+  ).toEqual([[], [], []]);
   expect(api.matching("POST", "/api/v1/reservation-quotes")).toHaveLength(1);
   expect(api.matching("POST", "/api/v1/reservations")).toHaveLength(0);
   expect(await readJournal(page)).toEqual(originalJournal);

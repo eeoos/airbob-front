@@ -1,10 +1,10 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { AccommodationAvailability } from "../../features/accommodations/detail/public";
 import {
-  calculateAccommodationCouponDiscount,
-  isAccommodationCouponApplicable,
-  type AccommodationAvailability,
-  type AccommodationCoupon,
-} from "../../features/accommodations/detail/public";
+  calculateCouponDiscount,
+  isCouponApplicable,
+  type Coupon,
+} from "../../features/coupons/public";
 import type {
   BookingTransactionHandle,
   BookingTransactionRouteLease,
@@ -72,20 +72,16 @@ interface UseReservationCreateCommandOptions {
     intent: BookingTransactionStartIntent,
   ) => void;
   readonly routeLease: BookingTransactionRouteLease;
-  readonly selectedCoupon: AccommodationCoupon | null;
+  readonly selectedCoupon: Coupon | null;
   readonly workflow: BookingTransactionWorkflow;
 }
 
 const activePaymentMessage =
   "진행 중인 예약 또는 결제 상태를 먼저 확인해주세요.";
 
-const toAppliedCoupon = (
-  coupon: AccommodationCoupon | null,
-  totalPrice: number,
-) => {
-  if (!coupon || !isAccommodationCouponApplicable(coupon, totalPrice))
-    return null;
-  const discount = calculateAccommodationCouponDiscount(coupon, totalPrice);
+const toAppliedCoupon = (coupon: Coupon | null, totalPrice: number) => {
+  if (!coupon || !isCouponApplicable(coupon, totalPrice)) return null;
+  const discount = calculateCouponDiscount(coupon, totalPrice);
   return discount > 0 ? { id: coupon.id, name: coupon.name, discount } : null;
 };
 
@@ -214,10 +210,10 @@ export const useReservationCreateCommand = ({
   const currentIntent = useCallback(
     (
       resumeIntent?: BookingTransactionStartIntent,
-      resumedCoupon?: AccommodationCoupon | null,
+      resumedCoupon?: Coupon | null,
     ): {
       readonly intent: BookingTransactionStartIntent;
-      readonly coupon: AccommodationCoupon | null;
+      readonly coupon: Coupon | null;
       readonly totalPrice: number;
     } | null => {
       if (!accommodation || !availability) return null;
@@ -271,7 +267,7 @@ export const useReservationCreateCommand = ({
   const startReservation = useCallback(
     async (
       resumeIntent?: BookingTransactionStartIntent,
-      resumedCoupon?: AccommodationCoupon | null,
+      resumedCoupon?: Coupon | null,
     ) => {
       if (activeCommandRef.current || status === "locked") return;
 

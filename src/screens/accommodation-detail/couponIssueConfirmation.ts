@@ -1,7 +1,7 @@
 import type {
   CouponIssueResult,
   CouponIssueStatus,
-} from "../../features/accommodations/detail/public";
+} from "../../features/coupons/public";
 
 const waitForCheck = (delay: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {

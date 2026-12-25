@@ -22,14 +22,20 @@ vi.mock("../../features/accommodations/detail/public", async () => ({
   ...(await vi.importActual<
     typeof import("../../features/accommodations/detail/public")
   >("../../features/accommodations/detail/public")),
-  accommodationCouponApi: {
-    getIssueStatus: (...args: unknown[]) => mockIssueStatus(...args),
-    issue: (...args: unknown[]) => mockIssueCoupon(...args),
-  },
   useAccommodationDetailReadQuery: (...args: unknown[]) =>
     mockDetailQuery(...args),
   useAccommodationAvailabilityReadQuery: (...args: unknown[]) =>
     mockAvailabilityQuery(...args),
+}));
+
+vi.mock("../../features/coupons/public", async () => ({
+  ...(await vi.importActual<typeof import("../../features/coupons/public")>(
+    "../../features/coupons/public",
+  )),
+  couponApi: {
+    getIssueStatus: (...args: unknown[]) => mockIssueStatus(...args),
+    issue: (...args: unknown[]) => mockIssueCoupon(...args),
+  },
   useCouponCampaignsReadQuery: (...args: unknown[]) =>
     mockCouponsQuery(...args),
   useMemberCouponsReadQuery: (...args: unknown[]) =>

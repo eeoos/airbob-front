@@ -4,6 +4,7 @@
     "accommodations/detail",
     "accommodations/listing-editor",
     "auth",
+    "coupons",
     "home",
     "profile",
     "reservations",

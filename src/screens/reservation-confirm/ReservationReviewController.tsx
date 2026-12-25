@@ -1,13 +1,15 @@
 import { useRef, useState } from "react";
 import {
-  calculateAccommodationCouponDiscount,
-  isAccommodationCouponApplicable,
-  type AccommodationMemberCoupon,
   useAccommodationDetailReadQuery,
   useAccommodationAvailabilityReadQuery,
-  useMemberCouponsReadQuery,
   type AccommodationDetailQueryOptions,
 } from "../../features/accommodations/detail/public";
+import {
+  calculateCouponDiscount,
+  isCouponApplicable,
+  type MemberCoupon,
+  useMemberCouponsReadQuery,
+} from "../../features/coupons/public";
 import { Button, LoadingState, RetryableErrorState } from "../../shared/ui";
 import type {
   BookingTransactionHandle,
@@ -81,7 +83,7 @@ export function ReservationReviewController({
     try {
       const nights =
         (Date.parse(draft.checkOut) - Date.parse(draft.checkIn)) / 86_400_000;
-      let coupon: AccommodationMemberCoupon | undefined;
+      let coupon: MemberCoupon | undefined;
       if (draft.couponId !== null) {
         try {
           const refreshed = await couponsQuery.refetch({ throwOnError: true });
@@ -94,10 +96,7 @@ export function ReservationReviewController({
             setError("보유 쿠폰을 확인하지 못했습니다. 다시 시도해주세요.");
           return false;
         }
-        if (
-          !coupon ||
-          !isAccommodationCouponApplicable(coupon, nights * detail.basePrice)
-        ) {
+        if (!coupon || !isCouponApplicable(coupon, nights * detail.basePrice)) {
           setError(
             "선택한 쿠폰을 현재 예약에 적용할 수 없습니다. 다른 쿠폰을 선택하거나 적용을 해제해주세요.",
           );
@@ -105,10 +104,7 @@ export function ReservationReviewController({
         }
       }
       const discount = coupon
-        ? calculateAccommodationCouponDiscount(
-            coupon,
-            nights * detail.basePrice,
-          )
+        ? calculateCouponDiscount(coupon, nights * detail.basePrice)
         : 0;
       const input = {
         handle,

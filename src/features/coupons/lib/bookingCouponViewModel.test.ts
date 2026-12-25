@@ -1,11 +1,8 @@
-import type {
-  AccommodationCouponCampaign,
-  AccommodationMemberCoupon,
-} from "../model/coupon";
-import { mergeAccommodationCoupons } from "./accommodationCouponRules";
-import { toAccommodationBookingCouponViewModel as toView } from "./accommodationBookingSectionsViewModel";
+import type { CouponCampaign, MemberCoupon } from "../model/coupon";
+import { mergeCoupons } from "./couponRules";
+import { toBookingCouponViewModel as toView } from "./bookingCouponViewModel";
 
-const campaign: AccommodationCouponCampaign = {
+const campaign: CouponCampaign = {
   kind: "campaign",
   id: 3,
   name: "만원 쿠폰",
@@ -21,7 +18,7 @@ const campaign: AccommodationCouponCampaign = {
   usableUntil: "2026-09-29T15:00:00Z",
   totalQuantity: 10,
 };
-const owned: AccommodationMemberCoupon = {
+const owned: MemberCoupon = {
   ...campaign,
   kind: "owned",
   status: "AVAILABLE",
@@ -122,6 +119,22 @@ describe("coupon display and action contracts", () => {
     expect(toView({ ...owned, id: 5 }, pending).isActionEnabled).toBe(false);
   });
 
+  it("applies a fixed discount at the minimum and never exceeds the stay price", () => {
+    expect(toView(owned, { ...options, totalPrice: 50000 })).toMatchObject({
+      discount: 10000,
+      isActionEnabled: true,
+      metadataLabel: expect.stringContaining(
+        `${(10000).toLocaleString()}원 할인 · ${(50000).toLocaleString()}원 이상`,
+      ),
+    });
+    expect(
+      toView(
+        { ...owned, minPaymentPrice: null },
+        { ...options, totalPrice: 8000 },
+      ).discount,
+    ).toBe(8000);
+  });
+
   it("preserves the discount cap and minimum amount when applying owned coupons", () => {
     const coupon = {
       ...owned,
@@ -129,6 +142,10 @@ describe("coupon display and action contracts", () => {
       discountValue: 15,
       maxDiscountAmount: 12000,
     };
+    expect(toView(coupon, { ...options, totalPrice: 50009 })).toMatchObject({
+      discount: 7501,
+      metadataLabel: expect.stringContaining("15% 할인"),
+    });
     expect(toView(coupon, { ...options, selectedCouponId: 3 })).toMatchObject({
       actionLabel: "적용 중",
       discount: 12000,
@@ -145,7 +162,7 @@ describe("coupon display and action contracts", () => {
   });
   it("keeps owned coupons after a campaign sells out or disappears and removes duplicate rows", () => {
     const ended = { ...owned, id: 99 };
-    const rows = mergeAccommodationCoupons(
+    const rows = mergeCoupons(
       [{ ...campaign, issuanceStatus: "SOLD_OUT" }],
       [owned, ended],
     );

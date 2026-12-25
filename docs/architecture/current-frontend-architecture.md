@@ -102,6 +102,7 @@ Current owners:
 | Wishlist feature and workflow | `src/features/wishlist/**`, `src/workflows/wishlist-membership/**`, `src/screens/wishlist/**` | Feature-owned API/model/scoped read options feed a URL-prop-only screen controller. Search, Detail, and Wishlist lazy adapters mount one route-scoped provider inside the current QueryClient generation, so the writer is disposed on route departure without entering the initial app chunk. Its subject/epoch-fenced command runner owns collection/membership create, add, remove, delete, memo-save, and recently-viewed removal. App composition sends Search and Detail updates only to their owning scoped cache projections. |
 | Search feature | `src/app/router/routes/SearchRoute.tsx`, `src/screens/search/**`, `src/features/search/**` | The app adapter alone owns codec parsing, page push, map-bounds replace, booking-safe detail URLs, auth-intent claim, and workflow composition. `SearchController` derives request/map/view state; feature-owned API/wire mappers and scoped Query options own server reads, cancellation, and stale-result fencing. `SearchScreen` is props-only. SearchBar receives a typed route port and its reducer owns draft/popover/IME interaction only. |
 | Accommodation Detail and availability | `src/app/router/routes/AccommodationDetailRoute.tsx`, `src/screens/accommodation-detail/**`, `src/features/accommodations/{detail,catalog}/**` | Detail and availability are independent scoped queries. Detail content remains renderable when availability fails; quote controls fail closed and expose retry. The app adapter owns booking URL state, route/session leases, auth-intent claim, Wishlist composition, recently-viewed injection, and credential-free flow navigation. The controller starts the booking transaction only after a valid availability snapshot and explicit user action. `useAccommodationCouponCommand` owns issuance and calls `couponIssueConfirmation` within the current detail screen and session. Date changes preserve issuance and clear selection. Explicit application rechecks the owned list. Parent `accommodations/catalog` owns amenity codes/labels while detail and editor retain their context-specific glyphs. |
+| Coupons | `src/features/coupons/{api,model,ports,queries,lib}/**`, `src/features/coupons/public.ts` | 숙소 상세와 예약 확인은 `public.ts`를 통해 쿠폰 API, 응답 변환, 할인 계산과 한국 시간 표시 규칙을 공유한다. 두 화면 모두 보유 쿠폰을 필터와 커서 없이 첫 페이지만 조회한다. `AccommodationDetailController`가 캠페인과 보유 쿠폰을 합쳐 예약 박스에 표시 값과 버튼 동작을 전달한다. |
 | Booking and payment transaction | `src/app/router/PaymentCallbackCredentialBoundary.tsx`, `src/app/router/routes/{AccommodationDetailRoute,ReservationConfirmRoute,PaymentSuccessRoute,PaymentFailRoute}.tsx`, `src/screens/{accommodation-detail,reservation-confirm,payment-result}/**`, `src/features/reservations/{booking,payment}/**`, `src/workflows/booking-payment/{journal,transaction,checkout}/**` | One v2 transaction performs quote → explicit checkout → payment attempt → Toss sandbox request → exact confirm → exact HTTP 202 receipt → operation polling. Before quote I/O, the route write/read-back verifies a credential-free accommodation handle; after checkout, load alone may verify a same-owner/exact-flow one-way promotion to the reservation locator. The 60-minute subject-owned journal stores immutable request identity and forward-only phases before Accepted. R021/R023 close it only after an exact guest reservation read proves a monotonic, non-payment-eligible status; the frontend never guesses the server state. The callback boundary removes query/hash/Router state before children, retains a fresh credential in memory for at most nine minutes, and candidate reconciliation claims it only for the matching subject and attempt. Only anonymous authentication rejection preserves that detour; logout, authenticated revocation and identity replacement purge it. Receipt write/read-back precedes credential/journal cleanup. A 24-hour receipt with an exact history locator is required for polling; the locator alone grants no operation read. `REQUIRES_REVIEW` remains nonterminal and keeps polling. Verified expiry shows only allowlisted identifiers and reservation/profile fallback with no backend operation request. Route-generation changes cancel old UI authority so stale polls cannot suppress or overwrite the newest operation. The fail route is presentation-only and sends no transaction command. |
 | Review read and submission | `src/app/router/routes/ReviewCreateRoute.tsx`, `src/screens/review-create/**`, `src/features/reservations/{api,model,queries}/reviewableReservation*`, `src/features/reviews/**`, `src/workflows/review-submission/**` | A minimal camelCase reservation read model prevents legacy reservation DTOs from reaching the screen. One create/upload workflow makes post-create terminals irreversible, preserves real multipart `FormData`, suppresses stale navigation/publication, and terminal-locks ambiguous create outcomes rather than repeating a possible committed POST. Image-only upload failure remains typed partial success. Reviews is a strict architecture root. |
 | Accommodation Editor | `src/app/router/routes/AccommodationEditRoute.tsx`, `src/screens/accommodation-edit/**`, `src/features/accommodations/listing-editor/**`, `src/workflows/listing-editor/**` | The independently ratcheted `accommodations/listing-editor` scope owns the editor API, camelCase models, ports, and scoped Query projection. The app adapter owns resource/session/route provenance and injects profile publication, Daum postcode, and image URL ports. The controller hydrates one typed workflow instance and supplies only view data and callbacks to the props-only screen. The workflow owns single-flight save/publish, stale completion fences, immediate delete reconciliation, ordered upload/update/publish phases, and terminal uncertainty locks. A changed nightly price is saved only as a whole number of at least 5,000; otherwise the controller stops the save and shows the rule. The deleted `features/accommodations/edit/**` tree and global editor API methods cannot become a second writer. |
@@ -171,7 +172,7 @@ The retired legacy source roots are absent from src.
 | Search state | App `searchCodec` output, feature Query state, SearchBar interaction reducer, bottom-sheet state, and map instance refs | The URL is the committed destination/date/guest/bounds/page authority. Query owns result/loading/error/cancellation, the reducer owns input draft/active overlay/IME state only, and map/SDK objects remain integration-local and disposable. |
 | Wishlist route view | `wishlistCodec` output passed by the app adapter | The URL is the sole durable view authority; `WishlistController` derives index/detail/recently-viewed state without mirroring it into React state. |
 | Profile route view | App `profileCodec` output passed by the app adapter | The URL is the sole durable guest/host tab and filter authority; the controller owns only transient sort, dialog, pending, and dismissed-error state. |
-| Server resources | Session generation QueryClient plus feature-owned TanStack Query options | U5 physically replaces and clears the client at an identity boundary. Wishlist, Search, Accommodation Detail/coupons, Reviews, Profile host listings, and guest/host reservation reads include subject/epoch keys/meta and forward cancellation. Guest/host audience and filter identity are explicit key inputs, and app composition reconciles only the captured scope through owning projections. |
+| Server resources | Session generation QueryClient plus feature-owned TanStack Query options | U5 physically replaces and clears the client at an identity boundary. Wishlist, Search, Accommodation Detail, Coupons, Reviews, Profile host listings, and guest/host reservation reads include subject/epoch keys/meta and forward cancellation. Guest/host audience and filter identity are explicit key inputs, and app composition reconciles only the captured scope through owning projections. |
 | Viewer identity | `SessionProvider` explicit reducer state | A non-PII subject and monotonic epoch define identity lifetime. Consumers use `useSession` or narrow injected feature-command ports; no mirrored auth context exists. |
 | Pre-Accepted booking recovery | `airbob:booking-payment-v2:journal` plus an exact credential-free flow reference in `history.state` | One subject-owned v2 journal keeps quote, exact checkout request and idempotency key, Ready, attempt, and pre-confirm release/confirm phases for at most 60 minutes; after checkout it is additionally bounded by the relevant HOLD or attempt deadline. Quote usability has no five-minute deadline and is revalidated by checkout. Full-record expected-phase replacement preserves immutable groups. An explicit compare-and-replace may revise only an unsubmitted `quoted` record; prepared and submitted checkout groups remain immutable. Reload must join subject, cryptographic runtime lease, flow ID, route locator, phase, TTL, and exact tuple before any command. Customer name/email and paymentKey never enter the journal. |
 | Callback credential and confirm dedupe | stable-lifetime pre-auth memory claim plus `airbob:booking-payment-v2:callback-credential` | The boundary scrubs the external URL before session/auth children. Matching candidate identity and attempt data may persist the exact callback credential in one same-tab slot until the earlier of nine minutes from first capture or hold expiry. `confirm-submitting` is durable before the exact four-field POST. Network ambiguity preserves the credential for exact replay only while the receipt slot is proven absent; a present or opaque receipt barrier forbids confirm. |
@@ -187,8 +188,10 @@ Detailed browser persistence and privacy properties are recorded in
 
 Accommodation Detail creates a non-holding quote and immediately opens the existing
 `/accommodations/:id/confirm` route. The review and final confirmation views permit
-date, guest and coupon edits. Each saved edit requests a fresh server quote; an
-unsuccessful edit preserves the last accepted terms and price. Only the final
+date, guest and coupon edits. Each saved edit requests a fresh server quote.
+If the draft includes a coupon, `ReservationReviewController` first reloads the
+member's coupons and checks the server status and discount for the edited stay.
+An unsuccessful edit preserves the last accepted terms and price. Only the final
 confirmation action calls idempotent checkout and, for a payable reservation,
 opens the existing Toss card-payment flow. A zero-amount quote still requires that
 explicit final action.
@@ -267,7 +270,7 @@ post-checkout deadlines are preserved. Backend inventory ownership and the
 
 The U5 generation boundary is the physical owner for every feature Query. Each
 feature now supplies scoped keys/meta, cancellation, read adapters, and narrow
-cache projections. Wishlist, Search, Accommodation Detail/coupons/Reviews,
+cache projections. Wishlist, Search, Accommodation Detail, Coupons, Reviews,
 booking-payment, Accommodation Editor, Profile, and guest/host reservation reads
 capture explicit subject/epoch/resource identity. Every command workflow checks
 its route/session lease before UI, cache, storage, or navigation publication.
@@ -287,13 +290,14 @@ function-identity scope inference, global Query facade, or rollback reader.
 - `src/platform/http/envelope.ts` and `errors.ts` own the migrated
   `AppError` boundary. Raw browser transport failures do not cross into features,
   screens, or application composition.
-- Auth, Wishlist, Search, Accommodation Detail/coupons, Accommodation Editor,
+- Auth, Wishlist, Search, Accommodation Detail, Coupons, Accommodation Editor,
   Profile host listings, reservation reads/create/payment, and Review methods, wire types, and
   mappers are owned by
   `src/features/auth/{api,model}/**`,
   `src/features/wishlist/{api,model}/**`,
   `src/features/search/{api,model}/**`,
   `src/features/accommodations/detail/{api,model}/**`,
+  `src/features/coupons/{api,model,ports}/**`,
   `src/features/accommodations/listing-editor/**`,
   `src/features/reservations/{api,model}/**`,
   `src/features/reservations/payment/{api,model,ports}/**`, and
@@ -332,8 +336,8 @@ prefixes are purge-only cleanup inputs.
 Feature ownership boundaries are closed. Production contains no feature-owned
 `appShell.ts` or `publicCache.ts` files, and dependency-cruiser rejects every
 feature-to-peer production import regardless of its filename. Cross-feature
-composition belongs to app adapters and workflows consuming feature-owned
-public ports and scoped cache projections.
+composition belongs to app adapters, screen controllers and workflows consuming
+feature-owned public ports and scoped cache projections.
 
 The former AuthContext-owned `auth -> reservations` cleanup edge is gone. The
 app root now composes the session owner with the reservation cleanup public port

@@ -1,16 +1,14 @@
-import type { AccommodationCouponApiPort } from "../ports/couponApiPort";
+import type { CouponApiPort } from "../ports/couponApiPort";
 import type {
   CouponCollectionWire,
   MemberCouponCollectionWire,
 } from "./contracts";
 import { toCouponCollection, toMemberCouponCollection } from "./mappers";
-import type { AccommodationApiTransport } from "./transport";
-
-export type CouponApiTransport = AccommodationApiTransport;
+import type { CouponApiTransport } from "./transport";
 
 export const createCouponApi = (
   transport: CouponApiTransport,
-): AccommodationCouponApiPort => ({
+): CouponApiPort => ({
   async getCampaigns(options) {
     const wire = await transport.request<CouponCollectionWire>({
       method: "GET",

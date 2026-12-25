@@ -6,7 +6,6 @@ import {
 const root = ["accommodation"] as const;
 const detailRoot = [...root, "detail"] as const;
 const availabilityRoot = [...root, "availability"] as const;
-const couponsRoot = [...root, "coupons"] as const;
 
 export const accommodationReadQueryKeys = {
   root,
@@ -20,9 +19,4 @@ export const accommodationReadQueryKeys = {
       accommodationId,
       createSessionQueryMeta(scope),
     ] as const,
-  couponsRoot,
-  couponCampaigns: (scope: SessionQueryScope) =>
-    [...couponsRoot, "campaigns", createSessionQueryMeta(scope)] as const,
-  memberCoupons: (scope: SessionQueryScope) =>
-    [...couponsRoot, "owned", createSessionQueryMeta(scope)] as const,
 };

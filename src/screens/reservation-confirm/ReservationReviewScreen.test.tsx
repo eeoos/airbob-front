@@ -322,6 +322,46 @@ describe("ReservationReviewScreen", () => {
     expect(props.onExit).toHaveBeenCalledTimes(1);
   });
 
+  it("disables ineligible coupons and submits the selection only on save", async () => {
+    const props = createProps();
+    const owned: Props["coupons"][number] = {
+      kind: "owned",
+      id: 1,
+      name: "숙박 할인",
+      description: null,
+      discountType: "FIXED_AMOUNT",
+      discountValue: 10000,
+      minPaymentPrice: 120000,
+      maxDiscountAmount: null,
+      usableFrom: "2026-09-01T00:00:00Z",
+      usableUntil: "2026-10-01T00:00:00Z",
+      status: "AVAILABLE",
+    };
+    renderApp(
+      <ReservationReviewScreen
+        {...props}
+        coupons={[
+          owned,
+          { ...owned, id: 2, name: "장기 숙박", minPaymentPrice: 120001 },
+          { ...owned, id: 3, name: "지난 할인", status: "USED" },
+        ]}
+      />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "쿠폰 변경" }));
+    const dialog = within(screen.getByRole("dialog", { name: "쿠폰 선택" }));
+    expect(dialog.getByRole("radio", { name: /장기 숙박/ })).toBeDisabled();
+    expect(dialog.getByRole("radio", { name: /지난 할인/ })).toBeDisabled();
+    const choice = dialog.getByRole("radio", { name: /숙박 할인/ });
+    await userEvent.click(choice);
+    expect(choice).toBeChecked();
+    expect(props.onSave).not.toHaveBeenCalled();
+    await userEvent.click(dialog.getByRole("button", { name: "저장" }));
+    expect(props.onSave).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ couponId: owned.id }),
+    );
+    expect(props.onCheckout).not.toHaveBeenCalled();
+  });
+
   it("distinguishes coupon loading, retry, and an empty owned list", async () => {
     const props = createProps();
     const { rerender } = renderApp(
