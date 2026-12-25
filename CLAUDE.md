@@ -8,7 +8,8 @@ The backend is a separate `/api/v1` REST service. Its endpoints, fields, cookies
 
 - Before pushing, run `npm run verify`; it is the same command CI runs. CI does not cover the real backend, the Toss sandbox, or deployment.
 - `test:local:preflight`, `test:local:core`, `test:local:toss`, `verify:local*`, `smoke:frontend*`, and `verify:live-integration` need a real local/live backend plus fixtures and credentials that are not in this repository. Do not invoke `playwright.local-integration.config.ts` directly; only the npm runners are supported. See `docs/qa/frontend-architecture-smoke.ko.md`.
-- Use Node.js 26.x for development and verification, including the version-sensitive bundle measurements in `test:public-config-build`. [CI](./.github/workflows/frontend.yml) reads [`.nvmrc`](./.nvmrc) and Vercel uses `engines.node` in [`package.json`](./package.json).
+- Use Node.js 26.x for development and verification. [CI](./.github/workflows/frontend.yml) reads [`.nvmrc`](./.nvmrc) and Vercel uses `engines.node` in [`package.json`](./package.json).
+- Different Node builds can use different zlib versions even at the same Node release. When `test:public-config-build` is close to a bundle limit, compare the local result with CI and check both versions with `node -p "[process.version, process.versions.zlib]"`.
 - Run `openspec` commands from the `openspec/` folder, for example `(cd openspec && openspec list)`, to avoid loading `.env*` files from the repository root. Use `(cd openspec && openspec init ..)` for initialization. It needs write access to the skill folders.
 
 ## Architecture

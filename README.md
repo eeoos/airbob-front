@@ -17,6 +17,10 @@ does not receive Node globals. Exact optional properties, unchecked indexed
 access, type-only module syntax, side-effect import checking, and erasable-only
 syntax are blocking compiler contracts.
 
+The tests and tooling still use `@types/node` 22.20.1 because it covers the
+Node APIs they currently use. Revisit the type definitions before adopting a
+newer Node API or relying on a changed signature.
+
 ESLint 9 uses one native flat config with separate browser, Vitest, Playwright,
 and Node-tool environments. React, Hooks, accessibility, Testing Library,
 jest-dom, and Playwright feedback is blocking without CRA/Jest presets. ESLint
