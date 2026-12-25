@@ -57,14 +57,17 @@ export function useCouponWallet(
     networkMode: "always" as const,
     refetchOnReconnect: false,
   };
+  const readFirst = async (signal: AbortSignal): Promise<WalletList> => ({
+    ...(await couponApi.getWalletPage(filter, { signal })),
+    recovered: false,
+  });
   // 첫 페이지와 이어 읽기 모두 같은 목록을 갱신한다. 실패하면 마지막 성공 결과가 남는다.
   const query = useQuery<WalletList>({
     ...options,
     enabled: scope.subject !== null,
     queryFn: async ({ signal }) => {
       try {
-        const first = await couponApi.getWalletPage(filter, { signal });
-        return { ...first, recovered: false };
+        return await readFirst(signal);
       } catch (cause) {
         throw new FirstPageError("Could not load the first coupon page.", {
           cause,
@@ -76,7 +79,7 @@ export function useCouponWallet(
   const refresh = () => {
     if (scope.subject !== null) void query.refetch({ cancelRefetch: false });
   };
-  const append = () => {
+  const readFromEnd = (mode: "next" | "restart") => {
     const list = query.data;
     const cursor = list?.nextCursor;
     if (
@@ -88,13 +91,17 @@ export function useCouponWallet(
     void client
       .fetchQuery({
         ...options,
-        queryFn: ({ signal }) => readNext(filter, list, cursor, signal),
+        queryFn: ({ signal }) =>
+          mode === "restart"
+            ? readFirst(signal)
+            : readNext(filter, list, cursor, signal),
       })
       .catch(() => {
         // 같은 키를 구독하는 useQuery가 실패 원인과 재시도 위치를 제공한다.
       });
   };
 
+  const errorAtTop = query.error instanceof FirstPageError;
   return {
     coupons: query.data?.coupons ?? [],
     queriedAt: query.dataUpdatedAt,
@@ -102,11 +109,16 @@ export function useCouponWallet(
     isLoading: query.isPending,
     isFetching: query.isFetching,
     isError: query.isError,
-    errorAtTop: query.error instanceof FirstPageError,
+    errorAtTop,
     loadMore: () => {
-      if (!query.isError) append();
+      if (!query.isError) readFromEnd("next");
     },
-    retry: query.error instanceof NextPageError ? append : refresh,
+    retry: errorAtTop
+      ? refresh
+      : () =>
+          readFromEnd(
+            query.error instanceof NextPageError ? "next" : "restart",
+          ),
     refresh,
   };
 }

@@ -59,6 +59,10 @@ const rows = (status: string) =>
     name: "여행 할인 " + (i + 1),
     status,
   }));
+const secondPage = rows("AVAILABLE").map((row) => ({
+  ...row,
+  coupon_id: row.coupon_id + 20,
+}));
 const queries = (api: ApiHarness) =>
   api.matching("GET", path).map((request) => Object.fromEntries(request.query));
 
@@ -325,13 +329,7 @@ test("shows refresh failure beside the refresh button above a long wallet", asyn
 }) => {
   session.authenticate();
   api.register("GET", path, ({ query }) => {
-    if (new Map(query).has("cursor"))
-      return couponPage(
-        rows("AVAILABLE").map((row) => ({
-          ...row,
-          coupon_id: row.coupon_id + 20,
-        })),
-      );
+    if (new Map(query).has("cursor")) return couponPage(secondPage);
     if (queries(api).length === 1)
       return couponPage(rows("AVAILABLE"), "second");
     if (queries(api).length === 3) return apiFailure(503, "C003", "일시 오류");
@@ -353,6 +351,45 @@ test("shows refresh failure beside the refresh button above a long wallet", asyn
   expect(queries(api).map((q) => q.cursor)).toEqual([
     undefined,
     "second",
+    undefined,
+    undefined,
+  ]);
+});
+
+test("keeps repeated cursor recovery failures below retained cards", async ({
+  api,
+  page,
+  session,
+}) => {
+  session.authenticate();
+  api.register("GET", path, () => {
+    const request = queries(api).length;
+    if (request === 1) return couponPage(rows("AVAILABLE"), "second");
+    if (request === 2) return couponPage(secondPage, "third");
+    if (request === 3) return apiFailure(400, "C010", "유효하지 않은 커서");
+    if (request <= 5) return apiFailure(503, "C003", "일시 오류");
+    return couponPage([fixed]);
+  });
+  await page.goto(current);
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(20);
+  await cards.last().scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(40);
+  await cards.last().scrollIntoViewIfNeeded();
+  const retry = page.getByRole("button", { name: "다시 시도" });
+  await retry.scrollIntoViewIfNeeded();
+  await retry.click();
+  await expect.poll(() => queries(api).length).toBe(5);
+  await expect(retry).toBeInViewport();
+  await expect(cards).toHaveCount(40);
+  await retry.click();
+  await expect(cards).toHaveCount(1);
+  await expect(retry).toHaveCount(0);
+  expect(queries(api).map((q) => q.cursor)).toEqual([
+    undefined,
+    "second",
+    "third",
+    undefined,
     undefined,
     undefined,
   ]);

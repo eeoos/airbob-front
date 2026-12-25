@@ -288,9 +288,11 @@ describe("useCouponWallet", () => {
       .mockResolvedValueOnce(page(1));
     try {
       onlineManager.setOnline(false);
-      const { result } = setup();
+      const { result, client } = setup();
+      const onOnline = vi.spyOn(client.getQueryCache(), "onOnline");
       await waitFor(() => expect(result.current.isError).toBe(true));
       act(() => onlineManager.setOnline(true));
+      await waitFor(() => expect(onOnline).toHaveBeenCalledOnce());
       expect(get).toHaveBeenCalledOnce();
       act(() => result.current.retry());
       await waitFor(() =>
@@ -309,7 +311,8 @@ describe("useCouponWallet", () => {
       .mockResolvedValueOnce(page(2, "third"))
       .mockRejectedValueOnce(new Error("offline"))
       .mockResolvedValueOnce(page(3));
-    const { result, rerender } = setup();
+    const { result, rerender, client } = setup();
+    const onOnline = vi.spyOn(client.getQueryCache(), "onOnline");
     try {
       await waitFor(() => expect(result.current.hasNext).toBe(true));
       act(() => result.current.loadMore());
@@ -321,6 +324,7 @@ describe("useCouponWallet", () => {
       rerender({ scope, filter: "CURRENT" });
       await waitFor(() => expect(result.current.isError).toBe(true));
       act(() => onlineManager.setOnline(true));
+      await waitFor(() => expect(onOnline).toHaveBeenCalledOnce());
       expect(result.current.coupons).toHaveLength(2);
       expect(get).toHaveBeenCalledTimes(3);
       act(() => result.current.retry());
