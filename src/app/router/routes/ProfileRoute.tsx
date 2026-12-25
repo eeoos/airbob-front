@@ -27,6 +27,10 @@ const toProfileRouteView = (
 ): ProfileRouteView => {
   if (routeState.mode === "guest") {
     switch (routeState.tab) {
+      case "coupons":
+        return { variant: "wallet", filterType: "CURRENT" };
+      case "coupons-history":
+        return { variant: "wallet", filterType: "HISTORY" };
       case "past":
         return { variant: "guest", activeTab: "past", filterType: "PAST" };
       case "cancelled":

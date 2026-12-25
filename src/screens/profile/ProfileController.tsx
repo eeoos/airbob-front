@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import {
+  useCouponWallet,
+  type WalletFilter,
+} from "../../features/coupons/public";
 import type { HostListingsApiPort } from "../../features/profile/ports/hostListingsApiPort";
 import {
   createHostListingInfiniteQueryOptions,
@@ -37,9 +41,10 @@ import {
 } from "./profileErrorMessage";
 
 export type ProfileRouteView =
+  | { readonly variant: "wallet"; readonly filterType: WalletFilter }
   | {
       readonly variant: "guest";
-      readonly activeTab: GuestProfileTab;
+      readonly activeTab: Exclude<GuestProfileTab, "coupons">;
       readonly filterType: ReservationFilterType;
     }
   | {
@@ -54,7 +59,7 @@ export type ProfileRouteView =
 type ProfileSessionScope = HostListingInfiniteQueryOptions["scope"];
 
 export interface ProfileNavigationCommands {
-  readonly changeGuestTab: (tab: GuestProfileTab) => void;
+  readonly changeGuestTab: (tab: GuestProfileTab | "coupons-history") => void;
   readonly changeHostListingStatus: (status: HostListingFilterStatus) => void;
   readonly changeHostReservationFilter: (filter: ReservationFilterType) => void;
   readonly changeHostSection: (section: HostProfileSection) => void;
@@ -528,8 +533,43 @@ function HostReservationsProfileController({
   );
 }
 
+function CouponWalletController({
+  scope,
+  filter,
+  navigation,
+}: {
+  readonly scope: ProfileSessionScope;
+  readonly filter: WalletFilter;
+  readonly navigation: ProfileNavigationCommands;
+}) {
+  const wallet = useCouponWallet(scope, filter);
+  return (
+    <ProfileScreen
+      variant="wallet"
+      wallet={{
+        ...wallet,
+        filter,
+        onFilterChange: (next) =>
+          navigation.changeGuestTab(
+            next === "CURRENT" ? "coupons" : "coupons-history",
+          ),
+      }}
+      onModeChange={navigation.changeMode}
+      onTabChange={navigation.changeGuestTab}
+    />
+  );
+}
+
 export function ProfileController(props: ProfileControllerProps) {
   switch (props.routeView.variant) {
+    case "wallet":
+      return (
+        <CouponWalletController
+          filter={props.routeView.filterType}
+          navigation={props.navigation}
+          scope={props.scope}
+        />
+      );
     case "guest":
       return (
         <GuestProfileController

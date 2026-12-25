@@ -1,15 +1,19 @@
 import { isCanonicalCalendarLocalDate } from "../../../shared/lib/calendarLocalDate";
+import { walletPageSize } from "../model/coupon";
 import type {
   CouponCampaign,
   CouponCampaignCollection,
   MemberCoupon,
   MemberCouponCollection,
+  WalletFilter,
+  WalletPage,
 } from "../model/coupon";
 import type {
   CouponCollectionWire,
   CouponWire,
   MemberCouponWire,
   MemberCouponCollectionWire,
+  WalletPageWire,
 } from "./contracts";
 
 const couponInstant = (value: string): string => {
@@ -77,3 +81,40 @@ export const toMemberCouponCollection = (
 ): MemberCouponCollection => ({
   coupons: wire.infos.map(toMemberCoupon),
 });
+
+export const toWalletPage = (
+  wire: WalletPageWire,
+  filter: WalletFilter,
+  cursor?: string,
+): WalletPage => {
+  const { coupons } = toMemberCouponCollection(wire);
+  for (const coupon of coupons) {
+    const current =
+      coupon.status === "AVAILABLE" || coupon.status === "UPCOMING";
+    if (
+      current !== (filter === "CURRENT") ||
+      Date.parse(coupon.usableFrom) >= Date.parse(coupon.usableUntil)
+    ) {
+      throw new TypeError("Coupon does not match the wallet filter or period.");
+    }
+  }
+  const {
+    has_next: hasNext,
+    next_cursor: nextCursor,
+    current_size: size,
+  } = wire.page_info;
+  if (
+    size !== coupons.length ||
+    size > walletPageSize ||
+    typeof hasNext !== "boolean" ||
+    (hasNext
+      ? size === 0 ||
+        typeof nextCursor !== "string" ||
+        !nextCursor.trim() ||
+        nextCursor === cursor
+      : nextCursor !== null)
+  ) {
+    throw new TypeError("Wallet pagination is invalid.");
+  }
+  return { coupons, nextCursor };
+};

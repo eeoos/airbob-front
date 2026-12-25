@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ProfileShell } from "./ProfileShell";
 
@@ -36,6 +36,14 @@ describe("ProfileShell", () => {
       screen.getByRole("tablist", { name: "게스트 프로필" }),
     ).toHaveAttribute("aria-orientation", "vertical");
 
+    const guest = screen.getByRole("tablist", { name: "게스트 프로필" });
+    expect(
+      within(guest)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["다가올 여행", "이전 여행", "취소된 여행", "쿠폰함"]);
+    await userEvent.click(screen.getByRole("tab", { name: "쿠폰함" }));
+    expect(onTabChange).toHaveBeenCalledWith("coupons");
     await userEvent.click(screen.getByRole("tab", { name: "이전 여행" }));
     await userEvent.click(screen.getByRole("tab", { name: "호스트" }));
 
@@ -61,6 +69,9 @@ describe("ProfileShell", () => {
       screen.getByRole("tablist", { name: "호스트 프로필" }),
     ).toHaveAttribute("aria-orientation", "vertical");
 
+    expect(
+      screen.queryByRole("tab", { name: "쿠폰함" }),
+    ).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "예약 관리" }));
 
     expect(onTabChange).toHaveBeenCalledWith("reservations");

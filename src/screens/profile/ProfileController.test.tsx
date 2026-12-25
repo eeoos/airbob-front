@@ -1,3 +1,4 @@
+import { couponApi } from "../../features/coupons/public";
 import type { Mocked } from "vitest";
 import type { ReactElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -273,6 +274,42 @@ const openListingDialog = async () => {
 };
 
 describe("ProfileController", () => {
+  it("reads only the selected wallet tab without requesting trips", async () => {
+    const reservations = createReservationApi();
+    const navigation = createNavigation();
+    const get = vi
+      .spyOn(couponApi, "getWalletPage")
+      .mockResolvedValue({ coupons: [], nextCursor: null });
+    try {
+      const { rerenderRoute } = renderController({
+        navigation,
+        reservationApi: reservations.api,
+        routeView: { variant: "wallet", filterType: "CURRENT" },
+      });
+      expect(
+        screen.getByRole("tab", { name: "쿠폰함", selected: true }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("tab", { name: "보유 쿠폰", selected: true }),
+      ).toBeInTheDocument();
+      await userEvent.click(
+        screen.getByRole("tab", { name: "사용 완료·만료" }),
+      );
+      expect(navigation.changeGuestTab).toHaveBeenCalledWith("coupons-history");
+      rerenderRoute({ variant: "wallet", filterType: "HISTORY" });
+      expect(
+        screen.getByRole("tab", { name: "사용 완료·만료", selected: true }),
+      ).toBeInTheDocument();
+      expect(get.mock.calls.map(([filter]) => filter)).toEqual([
+        "CURRENT",
+        "HISTORY",
+      ]);
+      expect(reservations.getList).not.toHaveBeenCalled();
+    } finally {
+      get.mockRestore();
+    }
+  });
+
   it("maps the guest route variant through the scoped reservation API", async () => {
     const reservations = createReservationApi();
     const hostListings = createHostListingsApi();

@@ -1,3 +1,4 @@
+import { displayTime } from "./couponTime";
 import type { Coupon, CouponIssueResult } from "../model/coupon";
 import {
   calculateCouponDiscount,
@@ -11,25 +12,6 @@ interface BookingCouponViewModelOptions {
   selectedCouponId: number | null;
   totalPrice: number;
 }
-
-const couponTimeFormatter = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Asia/Seoul",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-const displayTime = (instant: string): string => {
-  const parts = Object.fromEntries(
-    couponTimeFormatter
-      .formatToParts(new Date(instant))
-      .map(({ type, value }) => [type, value]),
-  );
-  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
-};
 
 const getCouponActionLabel = (
   coupon: Coupon,

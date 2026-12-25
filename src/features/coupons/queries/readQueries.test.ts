@@ -22,6 +22,7 @@ describe("coupon read query contracts", () => {
   const couponApi: Mocked<CouponApiPort> = {
     getCampaigns: vi.fn(),
     getMyCoupons: vi.fn(),
+    getWalletPage: vi.fn(),
     getIssueStatus: vi.fn(),
     issue: vi.fn(),
   };
