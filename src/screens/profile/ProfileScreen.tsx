@@ -1,7 +1,4 @@
-import {
-  CouponWalletPanel,
-  type CouponWalletPanelProps,
-} from "../../features/coupons/CouponWalletPanel";
+import type { ReactNode } from "react";
 import {
   AccommodationActionModal,
   type AccommodationActionModalProps,
@@ -17,10 +14,6 @@ import {
   type ProfileMode,
 } from "../../features/profile/components/ProfileShell";
 import {
-  GuestTripsPanel,
-  type GuestTripsPanelProps,
-} from "../../features/reservations/GuestTripsPanel";
-import {
   HostReservationsPanel,
   type HostReservationsPanelProps,
 } from "../../features/reservations/HostReservationsPanel";
@@ -33,14 +26,9 @@ interface ProfileScreenBaseProps {
 export type ProfileScreenProps = ProfileScreenBaseProps &
   (
     | {
-        readonly variant: "wallet";
-        readonly wallet: CouponWalletPanelProps;
-        readonly onTabChange: (tab: GuestProfileTab) => void;
-      }
-    | {
         readonly variant: "guest";
         readonly activeTab: GuestProfileTab;
-        readonly guestTrips: GuestTripsPanelProps;
+        readonly children: ReactNode;
         readonly onTabChange: (tab: GuestProfileTab) => void;
       }
     | {
@@ -57,20 +45,16 @@ export type ProfileScreenProps = ProfileScreenBaseProps &
   );
 
 export function ProfileScreen(props: ProfileScreenProps) {
-  if (props.variant === "guest" || props.variant === "wallet") {
+  if (props.variant === "guest") {
     return (
       <PageContainer variant="full">
         <ProfileShell
           mode="guest"
-          activeTab={props.variant === "wallet" ? "coupons" : props.activeTab}
+          activeTab={props.activeTab}
           onModeChange={props.onModeChange}
           onTabChange={props.onTabChange}
         >
-          {props.variant === "wallet" ? (
-            <CouponWalletPanel {...props.wallet} />
-          ) : (
-            <GuestTripsPanel {...props.guestTrips} />
-          )}
+          {props.children}
         </ProfileShell>
       </PageContainer>
     );

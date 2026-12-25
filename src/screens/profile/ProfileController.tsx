@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { CouponWalletPanel } from "../../features/coupons/CouponWalletPanel";
+import { GuestTripsPanel } from "../../features/reservations/GuestTripsPanel";
 import {
   useCouponWallet,
   type WalletFilter,
@@ -186,17 +188,15 @@ function GuestProfileController({
   });
 
   return (
-    <ProfileScreen
-      variant="guest"
-      activeTab={routeView.activeTab}
-      guestTrips={{
-        errorMessage: hasInitialError ? null : readError.message,
-        filterType: routeView.filterType,
-        getReservationHref: hrefs.guestReservation,
-        loadMoreRef,
-        onDismissError: readError.dismiss,
-        onOpenReservation: navigation.openGuestReservation,
-        state: query.isLoading
+    <GuestTripsPanel
+      errorMessage={hasInitialError ? null : readError.message}
+      filterType={routeView.filterType}
+      getReservationHref={hrefs.guestReservation}
+      loadMoreRef={loadMoreRef}
+      onDismissError={readError.dismiss}
+      onOpenReservation={navigation.openGuestReservation}
+      state={
+        query.isLoading
           ? { status: "loading" }
           : hasInitialError
             ? {
@@ -210,10 +210,8 @@ function GuestProfileController({
                 groups,
                 hasNext: Boolean(hasNextPage),
                 isLoadingMore: isFetchingNextPage,
-              },
-      }}
-      onModeChange={navigation.changeMode}
-      onTabChange={navigation.changeGuestTab}
+              }
+      }
     />
   );
 }
@@ -544,18 +542,14 @@ function CouponWalletController({
 }) {
   const wallet = useCouponWallet(scope, filter);
   return (
-    <ProfileScreen
-      variant="wallet"
-      wallet={{
-        ...wallet,
-        filter,
-        onFilterChange: (next) =>
-          navigation.changeGuestTab(
-            next === "CURRENT" ? "coupons" : "coupons-history",
-          ),
-      }}
-      onModeChange={navigation.changeMode}
-      onTabChange={navigation.changeGuestTab}
+    <CouponWalletPanel
+      {...wallet}
+      filter={filter}
+      onFilterChange={(next) =>
+        navigation.changeGuestTab(
+          next === "CURRENT" ? "coupons" : "coupons-history",
+        )
+      }
     />
   );
 }
@@ -563,25 +557,37 @@ function CouponWalletController({
 export function ProfileController(props: ProfileControllerProps) {
   switch (props.routeView.variant) {
     case "wallet":
-      return (
-        <CouponWalletController
-          filter={props.routeView.filterType}
-          navigation={props.navigation}
-          scope={props.scope}
-        />
-      );
     case "guest":
       return (
-        <GuestProfileController
-          hrefs={props.hrefs}
-          navigation={props.navigation}
-          resolveImageUrl={props.resolveImageUrl}
-          routeView={props.routeView}
-          scope={props.scope}
-          {...(props.reservationApi === undefined
-            ? {}
-            : { reservationApi: props.reservationApi })}
-        />
+        <ProfileScreen
+          variant="guest"
+          activeTab={
+            props.routeView.variant === "wallet"
+              ? "coupons"
+              : props.routeView.activeTab
+          }
+          onModeChange={props.navigation.changeMode}
+          onTabChange={props.navigation.changeGuestTab}
+        >
+          {props.routeView.variant === "wallet" ? (
+            <CouponWalletController
+              filter={props.routeView.filterType}
+              navigation={props.navigation}
+              scope={props.scope}
+            />
+          ) : (
+            <GuestProfileController
+              hrefs={props.hrefs}
+              navigation={props.navigation}
+              resolveImageUrl={props.resolveImageUrl}
+              routeView={props.routeView}
+              scope={props.scope}
+              {...(props.reservationApi === undefined
+                ? {}
+                : { reservationApi: props.reservationApi })}
+            />
+          )}
+        </ProfileScreen>
       );
     case "host-listings":
       return (

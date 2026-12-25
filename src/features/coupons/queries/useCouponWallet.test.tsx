@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { createHttpAppError } from "../../../platform/http/errors";
@@ -278,5 +278,61 @@ describe("useCouponWallet", () => {
       undefined,
       undefined,
     ]);
+  });
+
+  it("reports an offline first read and waits for an explicit retry", async () => {
+    const wasOnline = onlineManager.isOnline();
+    const get = vi
+      .spyOn(couponApi, "getWalletPage")
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(page(1));
+    try {
+      onlineManager.setOnline(false);
+      const { result } = setup();
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      act(() => onlineManager.setOnline(true));
+      expect(get).toHaveBeenCalledOnce();
+      act(() => result.current.retry());
+      await waitFor(() =>
+        expect(result.current.coupons).toEqual(page(1).coupons),
+      );
+    } finally {
+      onlineManager.setOnline(wasOnline);
+    }
+  });
+
+  it("keeps the next cursor through an offline read, rerender and reconnect", async () => {
+    const wasOnline = onlineManager.isOnline();
+    const get = vi
+      .spyOn(couponApi, "getWalletPage")
+      .mockResolvedValueOnce(page(1, "second"))
+      .mockResolvedValueOnce(page(2, "third"))
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(page(3));
+    const { result, rerender } = setup();
+    try {
+      await waitFor(() => expect(result.current.hasNext).toBe(true));
+      act(() => result.current.loadMore());
+      await waitFor(() => expect(result.current.coupons).toHaveLength(2));
+      act(() => {
+        onlineManager.setOnline(false);
+        result.current.loadMore();
+      });
+      rerender({ scope, filter: "CURRENT" });
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      act(() => onlineManager.setOnline(true));
+      expect(result.current.coupons).toHaveLength(2);
+      expect(get).toHaveBeenCalledTimes(3);
+      act(() => result.current.retry());
+      await waitFor(() => expect(result.current.coupons).toHaveLength(3));
+      expect(get.mock.calls.map(([, options]) => options?.cursor)).toEqual([
+        undefined,
+        "second",
+        "third",
+        "third",
+      ]);
+    } finally {
+      onlineManager.setOnline(wasOnline);
+    }
   });
 });

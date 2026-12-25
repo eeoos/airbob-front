@@ -15,6 +15,7 @@ interface WalletList extends WalletPage {
   readonly recovered: boolean;
 }
 
+class FirstPageError extends Error {}
 class NextPageError extends Error {}
 
 async function readNext(
@@ -53,16 +54,23 @@ export function useCouponWallet(
     queryKey: ["coupons", "wallet", meta, filter, walletPageSize] as const,
     meta,
     retry: false,
+    networkMode: "always" as const,
     refetchOnReconnect: false,
   };
   // 첫 페이지와 이어 읽기 모두 같은 목록을 갱신한다. 실패하면 마지막 성공 결과가 남는다.
   const query = useQuery<WalletList>({
     ...options,
     enabled: scope.subject !== null,
-    queryFn: async ({ signal }) => ({
-      ...(await couponApi.getWalletPage(filter, { signal })),
-      recovered: false,
-    }),
+    queryFn: async ({ signal }) => {
+      try {
+        const first = await couponApi.getWalletPage(filter, { signal });
+        return { ...first, recovered: false };
+      } catch (cause) {
+        throw new FirstPageError("Could not load the first coupon page.", {
+          cause,
+        });
+      }
+    },
   });
 
   const refresh = () => {
@@ -94,6 +102,7 @@ export function useCouponWallet(
     isLoading: query.isPending,
     isFetching: query.isFetching,
     isError: query.isError,
+    errorAtTop: query.error instanceof FirstPageError,
     loadMore: () => {
       if (!query.isError) append();
     },

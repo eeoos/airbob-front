@@ -15,6 +15,7 @@ const wallet: CouponWalletPanelProps = {
   isLoading: false,
   isFetching: false,
   isError: false,
+  errorAtTop: false,
   refresh: vi.fn(),
   hasNext: false,
   loadMore: vi.fn(),

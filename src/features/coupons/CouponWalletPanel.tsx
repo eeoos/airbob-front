@@ -13,6 +13,7 @@ export interface CouponWalletPanelProps {
   readonly isLoading: boolean;
   readonly isFetching: boolean;
   readonly isError: boolean;
+  readonly errorAtTop: boolean;
   readonly hasNext: boolean;
   readonly loadMore: () => void;
   readonly retry: () => void;
@@ -27,6 +28,7 @@ export function CouponWalletPanel({
   isLoading,
   isFetching,
   isError,
+  errorAtTop,
   refresh,
   hasNext,
   loadMore,
@@ -40,6 +42,14 @@ export function CouponWalletPanel({
     onLoadMore: loadMore,
     rootMargin: "200px 0px",
   });
+  const failure = isError && !isFetching && (
+    <div className={styles.error} {...stateViewRecipes.retryableError}>
+      <p>쿠폰을 불러오지 못했어요.</p>
+      <Button variant="secondary" onClick={retry}>
+        다시 시도
+      </Button>
+    </div>
+  );
   return (
     <section>
       <div className={styles.header}>
@@ -64,6 +74,7 @@ export function CouponWalletPanel({
           방금 받은 쿠폰은 표시되기까지 시간이 걸릴 수 있어요.
         </p>
       )}
+      {errorAtTop && failure}
       <div className={styles.cards}>
         {coupons.map((coupon) => (
           <CouponCard key={coupon.id} coupon={coupon} queriedAt={queriedAt} />
@@ -83,14 +94,7 @@ export function CouponWalletPanel({
             : "사용 완료하거나 만료된 쿠폰이 없어요."}
         </p>
       )}
-      {isError && !isFetching && (
-        <div className={styles.error} {...stateViewRecipes.retryableError}>
-          <p>쿠폰을 불러오지 못했어요.</p>
-          <Button variant="secondary" onClick={retry}>
-            다시 시도
-          </Button>
-        </div>
-      )}
+      {!errorAtTop && failure}
       {hasNext && (
         <div className={styles.end} ref={loadMoreRef} aria-hidden="true" />
       )}

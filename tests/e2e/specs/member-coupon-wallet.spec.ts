@@ -98,7 +98,10 @@ for (const width of [1280, 320]) {
     ]);
     const wallet = guest.getByRole("tab", { name: "쿠폰함" });
     await expect(wallet).toBeInViewport({ ratio: 1 });
-    await wallet.click();
+    const cancelled = guest.getByRole("tab", { name: "취소된 여행" });
+    await cancelled.focus();
+    await page.keyboard.press(width === 320 ? "ArrowRight" : "ArrowDown");
+    await expect(wallet).toBeFocused();
     await expect(wallet).toHaveAttribute("aria-selected", "true");
     await expect(wallet).toBeInViewport({ ratio: 1 });
     await expect(page).toHaveURL(current);
@@ -143,6 +146,11 @@ for (const width of [1280, 320]) {
       { filterType: "CURRENT", size: "20" },
       { filterType: "HISTORY", size: "20" },
     ]);
+    await wallet.focus();
+    await page.keyboard.press(width === 320 ? "ArrowLeft" : "ArrowUp");
+    await expect(cancelled).toBeFocused();
+    await page.keyboard.press(width === 320 ? "ArrowLeft" : "ArrowUp");
+    await expect(guest.getByRole("tab", { name: "이전 여행" })).toBeFocused();
     await page.getByRole("tab", { name: "호스트" }).click();
     await expect(
       page.getByRole("tablist", { name: "호스트 프로필" }).getByRole("tab"),
@@ -308,4 +316,44 @@ test("rejects a late wallet response from the previous account", async ({
   await expect(page.getByText(fixed.name)).toHaveCount(0);
   await expect(page.getByText(percent.name)).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("shows refresh failure beside the refresh button above a long wallet", async ({
+  api,
+  page,
+  session,
+}) => {
+  session.authenticate();
+  api.register("GET", path, ({ query }) => {
+    if (new Map(query).has("cursor"))
+      return couponPage(
+        rows("AVAILABLE").map((row) => ({
+          ...row,
+          coupon_id: row.coupon_id + 20,
+        })),
+      );
+    if (queries(api).length === 1)
+      return couponPage(rows("AVAILABLE"), "second");
+    if (queries(api).length === 3) return apiFailure(503, "C003", "일시 오류");
+    return couponPage([fixed]);
+  });
+  await page.goto(current);
+  const cards = page.getByRole("article");
+  await expect(cards).toHaveCount(20);
+  await cards.last().scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(40);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("button", { name: "새로고침" }).click();
+  const retry = page.getByRole("button", { name: "다시 시도" });
+  await expect(retry).toBeInViewport();
+  await expect(cards).toHaveCount(40);
+  await retry.click();
+  await expect(cards).toHaveCount(1);
+  await expect(retry).toHaveCount(0);
+  expect(queries(api).map((q) => q.cursor)).toEqual([
+    undefined,
+    "second",
+    undefined,
+    undefined,
+  ]);
 });
