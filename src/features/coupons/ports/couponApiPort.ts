@@ -1,17 +1,17 @@
 import type {
-  AccommodationCouponCollection,
-  AccommodationMemberCouponCollection,
+  CouponCampaignCollection,
+  MemberCouponCollection,
   CouponApiRequestOptions,
   CouponIssueStatus,
 } from "../model/coupon";
 
-export interface AccommodationCouponApiPort {
+export interface CouponApiPort {
   getCampaigns(
     options?: CouponApiRequestOptions,
-  ): Promise<AccommodationCouponCollection>;
+  ): Promise<CouponCampaignCollection>;
   getMyCoupons(
     options?: CouponApiRequestOptions,
-  ): Promise<AccommodationMemberCouponCollection>;
+  ): Promise<MemberCouponCollection>;
   issue(couponId: number, options?: CouponApiRequestOptions): Promise<void>;
   getIssueStatus(
     couponId: number,

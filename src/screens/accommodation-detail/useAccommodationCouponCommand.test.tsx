@@ -1,8 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import type {
-  AccommodationCoupon,
-  AccommodationMemberCoupon,
-} from "../../features/accommodations/detail/public";
+import type { Coupon, MemberCoupon } from "../../features/coupons/public";
 import type { SessionSubject } from "../../platform/session/sessionScope";
 import { testSessionRuntimeLeaseId } from "../../test/sessionFixtures";
 import { useAccommodationCouponCommand } from "./useAccommodationCouponCommand";
@@ -11,16 +8,16 @@ const mockIssueCoupon = vi.fn();
 const getIssueStatus = vi.fn();
 const refreshMyCoupons = vi.fn();
 const refreshCampaigns = vi.fn();
-vi.mock("../../features/accommodations/detail/public", async () => ({
-  ...(await vi.importActual<
-    typeof import("../../features/accommodations/detail/public")
-  >("../../features/accommodations/detail/public")),
-  accommodationCouponApi: {
+vi.mock("../../features/coupons/public", async () => ({
+  ...(await vi.importActual<typeof import("../../features/coupons/public")>(
+    "../../features/coupons/public",
+  )),
+  couponApi: {
     getIssueStatus: (...args: unknown[]) => getIssueStatus(...args),
     issue: (...args: unknown[]) => mockIssueCoupon(...args),
   },
 }));
-const campaign: Extract<AccommodationCoupon, { kind: "campaign" }> = {
+const campaign: Extract<Coupon, { kind: "campaign" }> = {
   id: 31,
   name: "만원 할인",
   description: null,
@@ -36,7 +33,7 @@ const campaign: Extract<AccommodationCoupon, { kind: "campaign" }> = {
   usableUntil: "2026-12-30T15:00:00Z",
   totalQuantity: 10,
 };
-const owned: AccommodationMemberCoupon = {
+const owned: MemberCoupon = {
   ...campaign,
   kind: "owned",
   status: "AVAILABLE",
@@ -447,12 +444,10 @@ describe("useAccommodationCouponCommand", () => {
   );
 
   it("ignores an owned read completing after a session change", async () => {
-    let resolveRead!: (value: { coupons: AccommodationMemberCoupon[] }) => void;
-    const pending = new Promise<{ coupons: AccommodationMemberCoupon[] }>(
-      (resolve) => {
-        resolveRead = resolve;
-      },
-    );
+    let resolveRead!: (value: { coupons: MemberCoupon[] }) => void;
+    const pending = new Promise<{ coupons: MemberCoupon[] }>((resolve) => {
+      resolveRead = resolve;
+    });
     refreshMyCoupons.mockReturnValue(pending);
     let current = true;
     const options = createOptions({

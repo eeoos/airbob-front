@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { AccommodationDetailQueryOptions } from "../../features/accommodations/detail/public";
 import {
-  accommodationCouponApi,
-  calculateAccommodationCouponDiscount,
-  isAccommodationCouponApplicable,
-  type AccommodationCoupon,
-  type AccommodationDetailQueryOptions,
-  type AccommodationMemberCouponCollection,
+  couponApi,
+  calculateCouponDiscount,
+  isCouponApplicable,
+  type Coupon,
+  type MemberCouponCollection,
   type CouponIssueResult,
-} from "../../features/accommodations/detail/public";
+} from "../../features/coupons/public";
 import type {
   BookingTransactionRouteLease,
   BookingTransactionSessionPort,
@@ -30,13 +30,13 @@ interface UseAccommodationCouponCommandOptions {
   readonly session: BookingTransactionSessionPort;
   readonly scope: AccommodationDetailQueryOptions["scope"];
   readonly totalPrice: number;
-  readonly refreshMyCoupons: () => Promise<AccommodationMemberCouponCollection>;
+  readonly refreshMyCoupons: () => Promise<MemberCouponCollection>;
   readonly refreshCampaigns: () => void;
 }
 
 const requestCouponIssue = async (couponId: number, signal: AbortSignal) => {
   try {
-    await accommodationCouponApi.issue(couponId, { signal });
+    await couponApi.issue(couponId, { signal });
   } catch (error) {
     const code = getAccommodationErrorCode(error);
     const kind = getAccommodationErrorKind(error);
@@ -110,7 +110,7 @@ export const useAccommodationCouponCommand = ({
   const clearSelectedCoupon = useCallback(() => setSelection(null), []);
 
   const issueCoupon = useCallback(
-    async (coupon: AccommodationCoupon, resumed = false) => {
+    async (coupon: Coupon, resumed = false) => {
       const result =
         coupon.kind === "campaign" ? issueResults.get(coupon.id) : undefined;
       const issuing = coupon.kind === "campaign" && !result;
@@ -122,9 +122,8 @@ export const useAccommodationCouponCommand = ({
         result === "received" ||
         (issuing && coupon.issuanceStatus !== "OPEN") ||
         (result === "saved" &&
-          calculateAccommodationCouponDiscount(coupon, totalPrice) <= 0) ||
-        (coupon.kind === "owned" &&
-          !isAccommodationCouponApplicable(coupon, totalPrice))
+          calculateCouponDiscount(coupon, totalPrice) <= 0) ||
+        (coupon.kind === "owned" && !isCouponApplicable(coupon, totalPrice))
       )
         return;
 
@@ -154,8 +153,7 @@ export const useAccommodationCouponCommand = ({
           );
           const outcome = await confirmCouponIssue({
             confirmed,
-            check: () =>
-              accommodationCouponApi.getIssueStatus(coupon.id, { signal }),
+            check: () => couponApi.getIssueStatus(coupon.id, { signal }),
             signal,
             isCurrent,
           });
@@ -178,10 +176,7 @@ export const useAccommodationCouponCommand = ({
         const currentCoupon = owned.coupons.find(
           (item) => item.id === coupon.id,
         );
-        if (
-          currentCoupon &&
-          isAccommodationCouponApplicable(currentCoupon, totalPrice)
-        ) {
+        if (currentCoupon && isCouponApplicable(currentCoupon, totalPrice)) {
           setSelection({ id: coupon.id, scope });
         } else {
           clearMatchingSelection();

@@ -77,31 +77,4 @@ describe("accommodation read query keys", () => {
       accommodationReadQueryKeys.availability(authenticatedScope, 32),
     ).not.toEqual(key);
   });
-
-  it("scopes authenticated coupon reads", () => {
-    expect(
-      accommodationReadQueryKeys.couponCampaigns(authenticatedScope),
-    ).toEqual([
-      "accommodation",
-      "coupons",
-      "campaigns",
-      {
-        session: {
-          subject: authenticatedScope.subject,
-          epoch: authenticatedScope.epoch,
-        },
-      },
-    ]);
-  });
-
-  it("represents anonymous coupon state without inventing a subject", () => {
-    const anonymousScope: SessionQueryScope = { subject: null, epoch: 9 };
-
-    expect(accommodationReadQueryKeys.couponCampaigns(anonymousScope)).toEqual([
-      "accommodation",
-      "coupons",
-      "campaigns",
-      { session: { subject: null, epoch: 9 } },
-    ]);
-  });
 });

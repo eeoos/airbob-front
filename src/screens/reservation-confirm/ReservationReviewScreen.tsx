@@ -1,10 +1,12 @@
-import { toAccommodationBookingCouponViewModels } from "../../features/accommodations/detail/public";
 import { useRef, useState } from "react";
 import type {
   AccommodationAvailability,
-  AccommodationMemberCoupon,
   AccommodationDetail,
 } from "../../features/accommodations/detail/public";
+import {
+  toBookingCouponViewModels,
+  type MemberCoupon,
+} from "../../features/coupons/public";
 import { calendarLocalDateToDate } from "../../shared/lib/calendarLocalDate";
 import {
   Button,
@@ -32,7 +34,7 @@ interface ReservationReviewScreenProps {
   readonly availability: AccommodationAvailability | null;
   readonly availabilityLoading: boolean;
   readonly onRetryAvailability: () => void;
-  readonly coupons: readonly AccommodationMemberCoupon[];
+  readonly coupons: readonly MemberCoupon[];
   readonly couponsLoading: boolean;
   readonly couponsError: boolean;
   readonly onRetryCoupons: () => void;
@@ -79,7 +81,7 @@ export function ReservationReviewScreen({
   const [saved, setSaved] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const amount = reviewMoney(snapshot.amount, snapshot.currency);
-  const couponViews = toAccommodationBookingCouponViewModels(coupons, {
+  const couponViews = toBookingCouponViewModels(coupons, {
     issuingCouponId: null,
     selectedCouponId: draft.couponId,
     totalPrice:

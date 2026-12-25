@@ -1,6 +1,4 @@
-import { onlineManager, QueryObserver } from "@tanstack/react-query";
 import type { Mocked } from "vitest";
-import { createQueryClient } from "../../../../platform/query/createQueryClient";
 import type { AuthenticatedSessionScope } from "../../../../platform/session/sessionScope";
 import type { SessionQueryScope } from "../../../../platform/query/sessionScope";
 import { testSessionRuntimeLeaseId } from "../../../../test/sessionFixtures";
@@ -8,12 +6,9 @@ import type { AccommodationDetail } from "../model/accommodationDetail";
 import type { AccommodationAvailability } from "../model/accommodationAvailability";
 import type { AccommodationAvailabilityApiPort } from "../ports/accommodationAvailabilityApiPort";
 import type { AccommodationDetailApiPort } from "../ports/accommodationDetailApiPort";
-import type { AccommodationCouponApiPort } from "../ports/couponApiPort";
 import {
   createAccommodationDetailQueryOptions,
   createAccommodationAvailabilityQueryOptions,
-  createCouponCampaignsQueryOptions,
-  createMemberCouponsQueryOptions,
 } from "./readQueryOptions";
 
 const authenticatedScope = {
@@ -63,13 +58,6 @@ describe("accommodation read query contracts", () => {
   const availabilityApi: Mocked<AccommodationAvailabilityApiPort> = {
     getAvailability: vi.fn(),
   };
-  const couponApi: Mocked<AccommodationCouponApiPort> = {
-    getCampaigns: vi.fn(),
-    getMyCoupons: vi.fn(),
-    getIssueStatus: vi.fn(),
-    issue: vi.fn(),
-  };
-
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -187,146 +175,10 @@ describe("accommodation read query contracts", () => {
     expect(availabilityApi.getAvailability).not.toHaveBeenCalled();
   });
 
-  it("scopes authenticated coupon reads and forwards cancellation", async () => {
-    const signal = new AbortController().signal;
-    const options = createCouponCampaignsQueryOptions(
-      { scope: authenticatedScope },
-      couponApi,
-    );
-    couponApi.getCampaigns.mockResolvedValue({ coupons: [] });
-
-    await options.queryFn({ signal });
-
-    expect(options.queryKey).toEqual([
-      "accommodation",
-      "coupons",
-      "campaigns",
-      {
-        session: {
-          subject: authenticatedScope.subject,
-          epoch: authenticatedScope.epoch,
-        },
-      },
-    ]);
-    expect(options.meta).toEqual({
-      session: {
-        epoch: authenticatedScope.epoch,
-        subject: authenticatedScope.subject,
-      },
-    });
-    expect(couponApi.getCampaigns).toHaveBeenCalledWith({ signal });
-    expect(options.retry).toBe(false);
-    expect(options.throwOnError).toBe(false);
-  });
-
-  it.each([
-    ["error", 2],
-    ["success", 1],
-  ] as const)(
-    "refetches campaigns on reconnect only after a failed read (initial %s)",
-    async (initialStatus, expectedReads) => {
-      const wasOnline = onlineManager.isOnline();
-      const client = createQueryClient();
-      const onOnline = vi.spyOn(client.getQueryCache(), "onOnline");
-      const observer = new QueryObserver(
-        client,
-        createCouponCampaignsQueryOptions(
-          { scope: authenticatedScope },
-          couponApi,
-        ),
-      );
-      couponApi.getCampaigns.mockResolvedValue({ coupons: [] });
-      if (initialStatus === "error")
-        couponApi.getCampaigns.mockRejectedValueOnce(new Error("offline"));
-
-      try {
-        onlineManager.setOnline(true);
-        client.mount();
-        observer.subscribe(() => undefined);
-        await vi.waitFor(() =>
-          expect(observer.getCurrentResult().status).toBe(initialStatus),
-        );
-        expect(couponApi.getCampaigns).toHaveBeenCalledTimes(1);
-
-        onlineManager.setOnline(false);
-        onlineManager.setOnline(true);
-        await vi.waitFor(() => {
-          expect(onOnline).toHaveBeenCalledOnce();
-          expect(observer.getCurrentResult().status).toBe("success");
-        });
-        expect(couponApi.getCampaigns).toHaveBeenCalledTimes(expectedReads);
-      } finally {
-        observer.destroy();
-        client.unmount();
-        client.clear();
-        onlineManager.setOnline(wasOnline);
-      }
-    },
-  );
-
-  it("keeps the unconditional coupon hook network-inert while anonymous", () => {
-    const options = createCouponCampaignsQueryOptions(
-      { scope: anonymousScope },
-      couponApi,
-    );
-
-    expect(options.enabled).toBe(false);
-    expect(options.queryKey).toEqual([
-      "accommodation",
-      "coupons",
-      "campaigns",
-      { session: { subject: null, epoch: 2 } },
-    ]);
-    expect(options.meta).toEqual({ session: anonymousScope });
-    expect(couponApi.getCampaigns).not.toHaveBeenCalled();
-  });
-
-  it("keeps member coupons separate from campaign data and isolates identities", async () => {
-    const options = createMemberCouponsQueryOptions(
-      { scope: authenticatedScope },
-      couponApi,
-    );
-    const signal = new AbortController().signal;
-    couponApi.getMyCoupons.mockResolvedValue({ coupons: [] });
-    await options.queryFn({ signal });
-    expect(couponApi.getMyCoupons).toHaveBeenCalledWith({ signal });
-    expect(options.queryKey).not.toEqual(
-      createCouponCampaignsQueryOptions(
-        { scope: authenticatedScope },
-        couponApi,
-      ).queryKey,
-    );
-    expect(options.queryKey[2]).toBe("owned");
-    expect(options.meta).toEqual({
-      session: {
-        subject: authenticatedScope.subject,
-        epoch: authenticatedScope.epoch,
-      },
-    });
-    expect(options.staleTime).toBe(0);
-    expect(options.refetchOnMount).toBe("always");
-    expect(
-      createMemberCouponsQueryOptions({ scope: anonymousScope }, couponApi)
-        .enabled,
-    ).toBe(false);
-    expect(
-      createMemberCouponsQueryOptions(
-        {
-          scope: { ...authenticatedScope, epoch: authenticatedScope.epoch + 1 },
-        },
-        couponApi,
-      ).queryKey,
-    ).not.toEqual(options.queryKey);
-  });
-
   it("preserves explicit disabled policies without changing semantic keys", () => {
     const detailOptions = createAccommodationDetailQueryOptions(
       { scope: anonymousScope, accommodationId: 31, enabled: false },
       detailApi,
-    );
-    const couponOptions = createCouponCampaignsQueryOptions(
-      { scope: authenticatedScope, enabled: false },
-      couponApi,
     );
     const availabilityOptions = createAccommodationAvailabilityQueryOptions(
       { scope: anonymousScope, accommodationId: 31, enabled: false },
@@ -335,8 +187,6 @@ describe("accommodation read query contracts", () => {
 
     expect(detailOptions.enabled).toBe(false);
     expect(availabilityOptions.enabled).toBe(false);
-    expect(couponOptions.enabled).toBe(false);
     expect(detailOptions.queryKey[2]).toBe(31);
-    expect(couponOptions.queryKey[2]).toBe("campaigns");
   });
 });

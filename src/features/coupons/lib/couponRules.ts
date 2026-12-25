@@ -1,27 +1,23 @@
-import type {
-  AccommodationCoupon,
-  AccommodationCouponCampaign,
-  AccommodationMemberCoupon,
-} from "../model/coupon";
+import type { Coupon, CouponCampaign, MemberCoupon } from "../model/coupon";
 
-export const mergeAccommodationCoupons = (
-  campaigns: readonly AccommodationCouponCampaign[],
-  owned: readonly AccommodationMemberCoupon[],
-): readonly AccommodationCoupon[] => {
+export const mergeCoupons = (
+  campaigns: readonly CouponCampaign[],
+  owned: readonly MemberCoupon[],
+): readonly Coupon[] => {
   const ownedIds = new Set(owned.map((coupon) => coupon.id));
   return [...owned, ...campaigns.filter((coupon) => !ownedIds.has(coupon.id))];
 };
 
-export const isAccommodationCouponApplicable = (
-  coupon: AccommodationCoupon,
+export const isCouponApplicable = (
+  coupon: Coupon,
   amount: number,
-): coupon is AccommodationMemberCoupon =>
+): coupon is MemberCoupon =>
   coupon.kind === "owned" &&
   coupon.status === "AVAILABLE" &&
-  calculateAccommodationCouponDiscount(coupon, amount) > 0;
+  calculateCouponDiscount(coupon, amount) > 0;
 
-export const calculateAccommodationCouponDiscount = (
-  coupon: AccommodationCoupon,
+export const calculateCouponDiscount = (
+  coupon: Coupon,
   amount: number,
 ): number => {
   if (coupon.minPaymentPrice !== null && amount < coupon.minPaymentPrice) {
@@ -40,9 +36,7 @@ export const calculateAccommodationCouponDiscount = (
   return Math.min(Math.max(capped, 0), Math.max(amount, 0));
 };
 
-export const formatAccommodationCouponDiscount = (
-  coupon: AccommodationCoupon,
-): string =>
+export const formatCouponDiscount = (coupon: Coupon): string =>
   coupon.discountType === "PERCENTAGE"
     ? `${coupon.discountValue}% 할인`
     : `${coupon.discountValue.toLocaleString()}원 할인`;

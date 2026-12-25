@@ -728,6 +728,7 @@ describe("frontend verification gate", () => {
       "accommodations/detail",
       "accommodations/listing-editor",
       "auth",
+      "coupons",
       "home",
       "profile",
       "reservations",

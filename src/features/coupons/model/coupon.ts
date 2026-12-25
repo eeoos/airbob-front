@@ -1,5 +1,3 @@
-import type { AccommodationApiRequestOptions } from "./accommodationDetail";
-
 type CouponDiscountType = "PERCENTAGE" | "FIXED_AMOUNT";
 
 interface CouponDiscount {
@@ -14,7 +12,7 @@ interface CouponDiscount {
   readonly usableUntil: string;
 }
 
-export interface AccommodationCouponCampaign extends CouponDiscount {
+export interface CouponCampaign extends CouponDiscount {
   readonly kind: "campaign";
   readonly issueStartAt: string;
   readonly issueEndAt: string;
@@ -22,23 +20,24 @@ export interface AccommodationCouponCampaign extends CouponDiscount {
   readonly totalQuantity: number | null;
 }
 
-export interface AccommodationMemberCoupon extends CouponDiscount {
+export interface MemberCoupon extends CouponDiscount {
   readonly kind: "owned";
   readonly status: "UPCOMING" | "AVAILABLE" | "USED" | "EXPIRED";
 }
 
-export type AccommodationCoupon =
-  AccommodationCouponCampaign | AccommodationMemberCoupon;
+export type Coupon = CouponCampaign | MemberCoupon;
 
-export interface AccommodationCouponCollection {
-  readonly coupons: readonly AccommodationCouponCampaign[];
+export interface CouponCampaignCollection {
+  readonly coupons: readonly CouponCampaign[];
 }
 
-export interface AccommodationMemberCouponCollection {
-  readonly coupons: readonly AccommodationMemberCoupon[];
+export interface MemberCouponCollection {
+  readonly coupons: readonly MemberCoupon[];
 }
 
 export type CouponIssueResult = "saved" | "received";
 export type CouponIssueStatus = "SAVED" | "SAVING" | "NOT_ISSUED";
 
-export type CouponApiRequestOptions = AccommodationApiRequestOptions;
+export interface CouponApiRequestOptions {
+  readonly signal?: AbortSignal;
+}

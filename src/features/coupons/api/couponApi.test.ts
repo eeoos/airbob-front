@@ -1,5 +1,6 @@
 import type { CouponCollectionWire } from "./contracts";
-import { createCouponApi, type CouponApiTransport } from "./couponApiFactory";
+import { createCouponApi } from "./couponApiFactory";
+import type { CouponApiTransport } from "./transport";
 import campaignsContract from "./__fixtures__/coupon-campaigns.json";
 import issueContract from "./__fixtures__/coupon-issue-status.json";
 import ownedContract from "./__fixtures__/member-coupons.json";
@@ -67,8 +68,15 @@ describe("coupon API adapter", () => {
     });
   });
 
-  it("reads owned coupons with their server use status and coupon ID", async () => {
-    const request = vi.fn().mockResolvedValue(ownedContract);
+  it("reads only the unfiltered first page with server use statuses and coupon IDs", async () => {
+    const request = vi.fn().mockResolvedValue({
+      ...ownedContract,
+      page_info: {
+        ...ownedContract.page_info,
+        has_next: true,
+        next_cursor: "next",
+      },
+    });
     const api = createCouponApi({ request, requestNullable: vi.fn() });
     const signal = new AbortController().signal;
     const { coupons } = await api.getMyCoupons({ signal });
@@ -80,7 +88,7 @@ describe("coupon API adapter", () => {
       [16, "AVAILABLE"],
     ]);
     expect(coupons.every((coupon) => coupon.kind === "owned")).toBe(true);
-    expect(request).toHaveBeenCalledWith({
+    expect(request).toHaveBeenCalledExactlyOnceWith({
       method: "GET",
       path: "/members/me/coupons",
       signal,

@@ -7,21 +7,23 @@ import {
   useTransition,
 } from "react";
 import {
-  calculateAccommodationCouponDiscount,
-  isAccommodationCouponApplicable,
-  mergeAccommodationCoupons,
-  type AccommodationCoupon,
   type AccommodationAvailability,
   type AccommodationDetailQueryOptions,
-  toAccommodationBookingCouponViewModel,
-  toAccommodationBookingCouponViewModels,
   toAccommodationBookingViewModel,
   toAccommodationDetailViewModel,
   useAccommodationDetailReadQuery,
   useAccommodationAvailabilityReadQuery,
+} from "../../features/accommodations/detail/public";
+import {
+  calculateCouponDiscount,
+  isCouponApplicable,
+  mergeCoupons,
+  type Coupon,
+  toBookingCouponViewModel,
+  toBookingCouponViewModels,
   useCouponCampaignsReadQuery,
   useMemberCouponsReadQuery,
-} from "../../features/accommodations/detail/public";
+} from "../../features/coupons/public";
 import type { AccommodationAmenityCatalog } from "../../features/accommodations/public";
 import { useOutsideClick } from "../../shared/ui";
 import type {
@@ -348,9 +350,9 @@ export function AccommodationDetailController({
     }
   }, [issuingCouponId]);
 
-  const coupons = useMemo<readonly AccommodationCoupon[]>(
+  const coupons = useMemo<readonly Coupon[]>(
     () =>
-      mergeAccommodationCoupons(
+      mergeCoupons(
         couponsQuery.data?.coupons ?? [],
         memberCouponsQuery.data?.coupons ?? [],
       ),
@@ -360,13 +362,10 @@ export function AccommodationDetailController({
     memberCouponsQuery.data?.coupons.find(
       (coupon) =>
         coupon.id === selectedCouponId &&
-        isAccommodationCouponApplicable(coupon, bookingDates.totalPrice),
+        isCouponApplicable(coupon, bookingDates.totalPrice),
     ) ?? null;
   const selectedCouponDiscount = selectedCoupon
-    ? calculateAccommodationCouponDiscount(
-        selectedCoupon,
-        bookingDates.totalPrice,
-      )
+    ? calculateCouponDiscount(selectedCoupon, bookingDates.totalPrice)
     : 0;
   const payablePrice = Math.max(
     bookingDates.totalPrice - selectedCouponDiscount,
@@ -424,7 +423,7 @@ export function AccommodationDetailController({
       !coupon ||
       coupon.status !== "AVAILABLE" ||
       (bookingDates.isStayReady &&
-        !isAccommodationCouponApplicable(coupon, bookingDates.totalPrice))
+        !isCouponApplicable(coupon, bookingDates.totalPrice))
     ) {
       clearSelectedCoupon();
       setErrorMessage(
@@ -540,10 +539,7 @@ export function AccommodationDetailController({
             : (memberCouponsQuery.data?.coupons.find(
                 (candidate) =>
                   candidate.id === claimedIntent.couponId &&
-                  isAccommodationCouponApplicable(
-                    candidate,
-                    bookingDates.totalPrice,
-                  ),
+                  isCouponApplicable(candidate, bookingDates.totalPrice),
               ) ?? null);
         complete();
         if (claimedIntent.couponId !== null && !coupon) {
@@ -645,12 +641,9 @@ export function AccommodationDetailController({
       selectedCouponId,
       totalPrice: bookingDates.totalPrice,
     };
-    const couponViews = toAccommodationBookingCouponViewModels(
-      coupons,
-      couponViewOptions,
-    );
+    const couponViews = toBookingCouponViewModels(coupons, couponViewOptions);
     const selectedCouponView = selectedCoupon
-      ? toAccommodationBookingCouponViewModel(selectedCoupon, couponViewOptions)
+      ? toBookingCouponViewModel(selectedCoupon, couponViewOptions)
       : null;
     const readyView: AccommodationDetailReadyView = {
       authModal: {
